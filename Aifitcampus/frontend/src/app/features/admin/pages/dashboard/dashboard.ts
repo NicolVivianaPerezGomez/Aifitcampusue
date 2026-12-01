@@ -22,14 +22,23 @@ export class Dashboard {
 
   /** Indicadores, series y ranking que se pintan en el tablero. */
   readonly resumen = signal<ResumenEstadisticas | null>(null);
+  readonly cargando = signal(true);
+  readonly errorCarga = signal(false);
 
   constructor() {
     void this.cargar();
   }
 
   async cargar(): Promise<void> {
-    const data = await this.estadisticas.obtenerResumenAdmin();
-    this.resumen.set(data);
+    this.cargando.set(true);
+    this.errorCarga.set(false);
+    try {
+      this.resumen.set(await this.estadisticas.obtenerResumenAdmin());
+    } catch {
+      this.errorCarga.set(true);
+    } finally {
+      this.cargando.set(false);
+    }
   }
 
   /**

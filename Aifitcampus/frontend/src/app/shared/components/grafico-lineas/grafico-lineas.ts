@@ -11,7 +11,8 @@ import { PuntoGrafico } from '../../../core/interfaces/estadisticas';
 })
 export class GraficoLineas {
   readonly puntos = input<PuntoGrafico[]>([]);
-  readonly maximo = input(5);
+  readonly maximo = input<number | null>(null);
+  readonly tope = computed(() => this.maximo() ?? Math.max(...this.puntos().map((punto) => punto.valor), 1));
 
   readonly ancho = 420;
   readonly alto = 220;
@@ -21,11 +22,8 @@ export class GraficoLineas {
   readonly abajo = 30;
 
   readonly marcas = computed(() => {
-    if (this.maximo() === 5) {
-      return [5, 4, 2, 0];
-    }
-    const tope = this.maximo();
-    return [tope, Math.round(tope / 2), 0];
+    const tope = this.tope();
+    return [...new Set([tope, 0.75, 0.5, 0.25, 0].map((factor) => Math.round(tope * factor)))];
   });
 
   readonly coordenadas = computed(() => {
@@ -34,7 +32,7 @@ export class GraficoLineas {
       return [];
     }
 
-    const tope = this.maximo();
+    const tope = this.tope();
     const plotW = this.ancho - this.izq - this.der;
     const plotH = this.alto - this.arriba - this.abajo;
 
@@ -75,7 +73,7 @@ export class GraficoLineas {
 
   yDe(valor: number): number {
     const plotH = this.alto - this.arriba - this.abajo;
-    return this.arriba + (1 - valor / this.maximo()) * plotH;
+    return this.arriba + (1 - valor / this.tope()) * plotH;
   }
 
   xDe(indice: number): number {

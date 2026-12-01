@@ -49,42 +49,44 @@ export class EstadisticasService {
   private readonly urlEjercicios = `${environment.apiUrl}/exercises`;
   private readonly urlHistorial = `${environment.apiUrl}/routines/history/me`;
 
-  /**
-   * Devuelve el resumen que alimenta el panel del administrador.
-   * Usa /api/stats/advanced para métricas avanzadas.
-   */
+  /** Devuelve el resumen que alimenta el panel del administrador. */
   async obtenerResumenAdmin(): Promise<ResumenEstadisticas> {
-    try {
-      const [usuarios, ejercicios, advanced] = await Promise.all([
-        firstValueFrom(this.http.get<UsuarioApi[]>(this.urlUsuarios)),
-        firstValueFrom(this.http.get<EjercicioApi[]>(this.urlEjercicios)),
-        this.statsAvanzadas.obtener(),
-      ]);
+    const [usuarios, ejercicios, advanced] = await Promise.all([
+      firstValueFrom(this.http.get<UsuarioApi[]>(this.urlUsuarios)),
+      firstValueFrom(this.http.get<EjercicioApi[]>(this.urlEjercicios)),
+      this.statsAvanzadas.obtener(),
+    ]);
 
-      const usuariosActivos = usuarios.filter((u) => u.statusId === 1).length;
-      const ejerciciosActivos = ejercicios.filter((e) => e.isActive).length;
+    const usuariosActivos = usuarios.filter((u) => u.statusId === 1).length;
+    const ejerciciosActivos = ejercicios.filter((e) => e.isActive).length;
 
-      return {
-        usuariosActivos,
-        usuariosTotales: usuarios.length,
-        ejerciciosActivos,
-        pausasSemana: advanced.pausasSemana,
-        cumplimiento: advanced.cumplimiento,
-        animoPromedio: advanced.animoPromedio,
-        minutosInvertidos: advanced.minutosInvertidos,
-        pausasOmitidas: advanced.pausasOmitidas,
-        tasaRespuesta: advanced.tasaRespuesta,
-        cumplimientoSemanal: this.convertirWeeklyStats(advanced.cumplimientoSemanal),
-        animoSemanal: this.convertirWeeklyStats(advanced.animoSemanal),
-        minutosSemanales: this.convertirWeeklyStats(advanced.minutosSemanales),
-        participacionFranja: this.convertirFranjaStats(advanced.participacionFranja),
-        distribucionAnimo: this.convertirDistribucionAnimo(advanced.distribucionAnimo),
-        usuariosDestacados: advanced.usuariosDestacados,
-        ejerciciosPopulares: advanced.ejerciciosPopulares,
-      };
-    } catch {
-      return this.resumenVacio();
-    }
+    return {
+      usuariosActivos,
+      usuariosTotales: usuarios.length,
+      ejerciciosActivos,
+      pausasSemana: advanced.pausasSemana,
+      cumplimiento: advanced.cumplimiento,
+      animoPromedio: advanced.animoPromedio,
+      minutosInvertidos: advanced.minutosInvertidos,
+      pausasOmitidas: advanced.pausasOmitidas,
+      tasaRespuesta: advanced.tasaRespuesta,
+      cumplimientoSemanal: advanced.cumplimientoSemanal.map((s) => ({
+        etiqueta: this.formatearSemana(s.weekStart),
+        valor: s.cumplimiento,
+      })),
+      animoSemanal: advanced.animoSemanal.map((s) => ({
+        etiqueta: this.formatearSemana(s.weekStart),
+        valor: s.animoPromedio,
+      })),
+      minutosSemanales: advanced.minutosSemanales.map((s) => ({
+        etiqueta: this.formatearSemana(s.weekStart),
+        valor: s.minutos,
+      })),
+      participacionFranja: this.convertirFranjaStats(advanced.participacionFranja),
+      distribucionAnimo: this.convertirDistribucionAnimo(advanced.distribucionAnimo),
+      usuariosDestacados: advanced.usuariosDestacados,
+      ejerciciosPopulares: advanced.ejerciciosPopulares,
+    };
   }
 
   /**
@@ -176,12 +178,9 @@ export class EstadisticasService {
     });
   }
 
-  /** Convierte WeeklyStats del backend a PuntoGrafico del frontend. */
-  private convertirWeeklyStats(stats: AdvancedStats['cumplimientoSemanal']): PuntoGrafico[] {
-    return stats.map((s) => ({
-      etiqueta: s.weekStart,
-      valor: s.cumplimiento,
-    }));
+  private formatearSemana(weekStart: string): string {
+    const fecha = new Date(`${weekStart}T00:00:00`);
+    return new Intl.DateTimeFormat('es-CO', { day: '2-digit', month: 'short' }).format(fecha);
   }
 
   /** Convierte FranjaStats del backend a PuntoGrafico del frontend. */
@@ -200,24 +199,4 @@ export class EstadisticasService {
     }));
   }
 
-  private resumenVacio(): ResumenEstadisticas {
-    return {
-      usuariosActivos: 0,
-      usuariosTotales: 0,
-      pausasSemana: 0,
-      cumplimiento: 0,
-      animoPromedio: 0,
-      minutosInvertidos: 0,
-      pausasOmitidas: 0,
-      tasaRespuesta: 0,
-      ejerciciosActivos: 0,
-      cumplimientoSemanal: [],
-      animoSemanal: [],
-      minutosSemanales: [],
-      participacionFranja: [],
-      distribucionAnimo: [],
-      usuariosDestacados: [],
-      ejerciciosPopulares: [],
-    };
-  }
 }

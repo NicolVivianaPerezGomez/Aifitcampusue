@@ -36,16 +36,7 @@ export class GraficoBarras {
 
   readonly marcas = computed(() => {
     const tope = this.tope();
-    if (tope >= 8) {
-      return [8, 6, 4, 2, 0];
-    }
-    if (tope >= 4) {
-      return [tope, Math.round((tope * 3) / 4), Math.round(tope / 2), Math.round(tope / 4), 0];
-    }
-    if (tope >= 3) {
-      return [tope, Math.round((tope * 2) / 3), Math.round(tope / 3), 0];
-    }
-    return [tope, 0];
+    return [...new Set([tope, 0.75, 0.5, 0.25, 0].map((factor) => Math.round(tope * factor)))];
   });
 
   readonly tieneSecundaria = computed(() =>

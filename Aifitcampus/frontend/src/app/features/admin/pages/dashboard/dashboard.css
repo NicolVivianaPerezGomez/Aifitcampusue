@@ -2,6 +2,32 @@
   margin-top: 0.12rem;
 }
 
+.estado-dashboard {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+  min-height: 10rem;
+  padding: 1.5rem;
+  color: var(--color-muted);
+  text-align: center;
+}
+
+.estado-dashboard--error {
+  flex-wrap: wrap;
+  color: var(--color-primary);
+}
+
+.estado-dashboard button {
+  padding: 0.65rem 1rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: var(--color-navy);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
 .kpis {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
