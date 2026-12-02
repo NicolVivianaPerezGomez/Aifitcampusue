@@ -5,7 +5,7 @@ import { UserSidebar } from '../user-sidebar/user-sidebar';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { Header } from '../../../../shared/components/header/header';
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
-import { LocalNotification, MOCK_NOTIFICATIONS } from '../../../../core/services/local-notification'; //cambiar tood de MOCK_NOTIFICATIONS es solo una prueba
+import { LocalNotification } from '../../../../core/services/local-notification'; //cambiar tood de MOCK_NOTIFICATIONS es solo una prueba
 
 @Component({
   imports: [RouterOutlet, MatSidenavModule, UserSidebar, MatToolbarModule, Header],
@@ -81,19 +81,21 @@ export class UserLayout {
   //LÓGICA DE NOTIFIACIONES -------------------------------------------------------
 
   //ngOnInit cuando inicia el ciclo de vida del componente
-  //función asincronica que ejecuta una promesa vacia, porque solo espera a la ejecución del método 
+  //función asincronica que ejecuta una promesa vacia, porque solo espera a la ejecución del método
   async ngOnInit(): Promise<void> {
     await this.inicializarNotificaciones(); //espera la ejecuión del método
   }
 
-  private async inicializarNotificaciones(): Promise<void>{
+  private async inicializarNotificaciones(): Promise<void> {
     try {
-      //espsera que todas las notificaciones se envien (método del servicio de notifiaciones)
-      await this.localNotificationService.scheduleAll(MOCK_NOTIFICATIONS); //cambiar MOCK_NOTIFICATIONS es solo una prueba
-      //espsera que se muestren las notiifaciones pendientes ((método del servicio de notifiaciones)
+      // Consulta la BD, filtra las activas y programa las notificaciones por hora y día
+      await this.localNotificationService.syncNotificationsFromBackend();
+      //espera que se muestren las notificaciones pendientes (método del servicio de notificaciones)
       await this.localNotificationService.getPendingNotifications();
     } catch (error) {
       console.error('Error programar notificaciones automáticas:', error);
     }
   }
+
+
 }
