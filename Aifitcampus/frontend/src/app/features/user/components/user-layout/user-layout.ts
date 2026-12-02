@@ -96,6 +96,4 @@ export class UserLayout {
       console.error('Error programar notificaciones automáticas:', error);
     }
   }
-
-
 }
