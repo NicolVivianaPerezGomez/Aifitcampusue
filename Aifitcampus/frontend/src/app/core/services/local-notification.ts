@@ -7,6 +7,7 @@ import { firstValueFrom } from 'rxjs'; // Convierte el Observable de HttpClient 
 import { LocalNotifications, LocalNotificationSchema, ActionPerformed } from '@capacitor/local-notifications';
 import { BackendNotification } from '../interfaces/local-notification-mock';
 import { Router } from '@angular/router';
+import { environment } from '../../../environments/environment';
 
 @Injectable({
   //indica que el servicio puede ser ser gestionado por inyector de dependencias de Angular
@@ -14,7 +15,7 @@ import { Router } from '@angular/router';
 })
 export class LocalNotification {
   // Endpoint de tu backend que devuelve las notificaciones de la BD
-  private readonly apiUrl = 'http://localhost:3000/api/notifications';
+  private readonly apiUrl = `${environment.apiUrl}/notifications`;
 
   //cada que se ejecute una instancia del código
   //se inyecta el router para redirigir al usuario al dar click en la notiifcación
