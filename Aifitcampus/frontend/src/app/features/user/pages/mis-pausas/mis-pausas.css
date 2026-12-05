@@ -16,20 +16,6 @@
   color: var(--color-muted);
 }
 
-.btn-iniciar {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.5rem;
-  padding: 0 1.15rem;
-  border-radius: 999px;
-  background: var(--color-secondary);
-  color: white;
-  text-decoration: none;
-  font-size: var(--fs-nav);
-  font-weight: var(--fw-semibold);
-}
-
 .kpis {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

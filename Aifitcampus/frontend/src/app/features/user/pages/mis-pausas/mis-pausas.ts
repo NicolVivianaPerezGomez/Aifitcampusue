@@ -1,5 +1,4 @@
 import { Component, inject, signal, OnInit, OnDestroy } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { formatearDuracion } from '../../../../core/interfaces/ejercicio';
 import { AuthService } from '../../../../core/services/auth.service';
 import { PausasUsuarioService } from '../../../../core/services/pausas-usuario.service';
@@ -11,7 +10,7 @@ import { Subscription } from 'rxjs';
  * Historial activo, racha y porcentajes de cumplimiento del colaborador.
  */
 @Component({
-  imports: [RouterLink, TarjetaKpi],
+  imports: [TarjetaKpi],
   selector: 'app-user-mis-pausas',
   styleUrl: './mis-pausas.css',
   templateUrl: './mis-pausas.html',

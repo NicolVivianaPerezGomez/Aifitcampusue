@@ -179,7 +179,7 @@ html.a11y-smart-contrast {
 /*
   Contraste daltónico en medios (video/imagen):
   color de alto contraste orientado a la paleta Uniempresarial
-  (navy #182987 / rojo #ed1736 / blanco-amarillo de acento).
+  (navy #182987 / rojo accesible #d80f2e / blanco-amarillo de acento).
 */
 html.a11y-high-contrast :is(img, video):not(app-barra-accesibilidad *) {
   filter:
@@ -657,9 +657,9 @@ html.a11y-dark-high-contrast .simple-blue-btn:focus-visible {
 }
 
 html.a11y-dark-high-contrast .boton-principal {
-  background: #c45d72 !important;
-  border: 1px solid #c45d72 !important;
-  box-shadow: 0 8px 16px rgba(196, 93, 114, 0.22) !important;
+  background: #d04360 !important;
+  border: 1px solid #d04360 !important;
+  box-shadow: 0 8px 16px rgba(208, 67, 96, 0.22) !important;
   color: #ffffff !important;
 }
 

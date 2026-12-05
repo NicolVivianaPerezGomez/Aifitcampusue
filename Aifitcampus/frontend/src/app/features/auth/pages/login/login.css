@@ -226,6 +226,24 @@ input::placeholder {
   }
 }
 
+@media (min-width: 600px) and (max-width: 860px) and (orientation: portrait) {
+  .pagina {
+    padding-block: 1rem;
+  }
+
+  .tarjeta {
+    min-height: calc(100dvh - 2rem);
+  }
+
+  .panel {
+    min-height: 240px;
+  }
+
+  .lado {
+    padding-block: 1.25rem;
+  }
+}
+
 /* Botón de Microsoft ocupa todo el ancho de la caja */
 .entrar {
   width: 100%;
