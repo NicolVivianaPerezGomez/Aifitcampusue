@@ -414,7 +414,7 @@ Content-Type: application/json
 
 ### Activar/Desactivar notificación (Admin)
 PATCH http://localhost:4000/api/notifications/1/toggle
-Authorization: Bearer {{token}}2
+Authorization: Bearer {{token}}
 
 ### Mis notificaciones (usuario autenticado)
 GET http://localhost:4000/api/notifications/my-notifications

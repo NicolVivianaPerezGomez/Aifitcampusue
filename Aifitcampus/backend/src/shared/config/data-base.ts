@@ -17,7 +17,7 @@ import { UserBadgeModel } from "../../modules/badges/infrastructure/persistence/
 import { NotificationModel } from "../../modules/notifications/infrastructure/persistence/NotificationModel";
 import { NotificationDayModel } from "../../modules/notifications/infrastructure/persistence/NotificationDayModel";
 import { UserNotificationModel } from "../../modules/notifications/infrastructure/persistence/UserNotificationModel";
-
+import { DepartmentNotificationModel } from "../../modules/notifications/infrastructure/persistence/DepartmentNotificationModel";
 dotenv.config();
 
 export const AppDataSource = new DataSource({
@@ -31,13 +31,12 @@ export const AppDataSource = new DataSource({
     synchronize: false, // en producción no se debe alterar el esquema
     logging: true,
     // Todas las entidades relacionadas deben estar aquí, o TypeORM falla al iniciar.
-    // Cuando se suba el módulo notifications, agrega NotificationModel a esta lista.
     entities: [
         UserModel, RoleModel, AuditModel,
         RoutineModel, RoutineLogModel, RoutineTypeModel,
         ExerciseModel, ExerciseCategoryModel, ExerciseRoutineModel,
         BadgeModel, UserBadgeModel,
-        NotificationModel, NotificationDayModel, UserNotificationModel,
+        NotificationModel, NotificationDayModel, UserNotificationModel, DepartmentNotificationModel,
     ],
 });
 
