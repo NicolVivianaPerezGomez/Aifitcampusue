@@ -5,9 +5,10 @@ export interface Notification {
   name: string;
   description: string | null;
   routineId: number | null;
-  notificationTime: string | null;
+  notificationTime: string;
   reminder: boolean;
   reminderMinutes: number | null;
   isActive: boolean;
+  notificationScope: "GENERAL" | "DEPARTMENT" | "INDIVIDUAL";
   days: number[];
 }

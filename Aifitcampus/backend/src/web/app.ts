@@ -13,7 +13,6 @@ import notificationRoutes from "../modules/notifications/infrastructure/routes/N
 
 import { errorHandler } from "../shared/middleware/error-handler.middleware";
 
-// NOTA: notifications sigue pendiente; se agrega aquí cuando se implemente.
 // EP03 (Áreas) no tiene módulo/rutas propias: el diagrama aprobado no tiene
 // tabla `areas`, así que se maneja como parte de `user` (ver /users/:id/department).
 

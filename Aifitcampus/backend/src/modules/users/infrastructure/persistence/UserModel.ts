@@ -113,9 +113,8 @@ export class UserModel {
   @OneToMany(() => UserBadgeModel, (userBadges) => userBadges.user)
   userBadges: UserBadgeModel[];
 
-  // Pendiente: se activa cuando se suba el módulo notifications
-  // @ManyToMany(() => NotificationModel, (notifications) => notifications.users)
-  // notifications: NotificationModel[];
+  // Las relaciones con las notificaciones se gestionan
+  // mediante las tablas intermedias del módulo notifications.
 
   @ManyToOne(() => RoleModel, (roles) => roles.users)
   @JoinColumn([{ name: "role_id", referencedColumnName: "id" }])
