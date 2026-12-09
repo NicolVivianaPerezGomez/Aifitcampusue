@@ -30,7 +30,13 @@
         <article class="tarjeta-ejercicio">
           <section class="ilustracion" [attr.aria-label]="'Vista previa de ' + ejercicio.nombre">
             @if (ejercicio.tipoRecurso === 'video' && ejercicio.urlRecurso) {
-              <video [src]="ejercicio.urlRecurso" muted playsinline preload="metadata"></video>
+              <video
+                [src]="ejercicio.urlRecurso"
+                muted
+                playsinline
+                preload="metadata"
+                (loadedmetadata)="mostrarCuadro($event)"
+              ></video>
             } @else if (ejercicio.urlRecurso) {
               <img [src]="ejercicio.urlRecurso" [alt]="ejercicio.nombre" />
             } @else {

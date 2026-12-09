@@ -3,6 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { formatearDuracion } from '../../../../core/interfaces/ejercicio';
 import { EjerciciosService } from '../../../../core/services/ejercicios.service';
 import { mensajeError } from '../../../../core/services/api-error';
+import { mostrarCuadroVideo } from '../../../../core/utils/recurso-local';
 
 @Component({
   imports: [RouterLink],
@@ -16,6 +17,7 @@ export class AdminEjercicios {
 
   readonly ejercicios = this.ejerciciosService.catalogo;
   readonly formatear = formatearDuracion;
+  readonly mostrarCuadro = mostrarCuadroVideo;
 
   readonly error = signal('');
 

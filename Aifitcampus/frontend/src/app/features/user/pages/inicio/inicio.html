@@ -146,7 +146,13 @@
             @if (previewDe(next); as thumb) {
               <img [src]="thumb" [alt]="next.nombre" />
             } @else if (next.tipoRecurso === 'video' && next.urlRecurso) {
-              <video [src]="next.urlRecurso" muted playsinline preload="metadata"></video>
+              <video
+                [src]="next.urlRecurso"
+                muted
+                playsinline
+                preload="metadata"
+                (loadedmetadata)="mostrarCuadro($event)"
+              ></video>
             } @else {
               <div class="card-siguiente__letra">{{ next.nombre.charAt(0) }}</div>
             }

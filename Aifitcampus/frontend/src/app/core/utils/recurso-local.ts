@@ -104,3 +104,67 @@ export function normalizarUrlRecurso(
 
   return limpia;
 }
+
+const colaCuadros: HTMLVideoElement[] = [];
+let pintandoCuadro = false;
+
+/**
+ * Pinta un fotograma en cada tarjeta de video.
+ * Con varios videos, el navegador solo decodifica el primero si no se
+ * adelanta el tiempo: el resto se queda en negro.
+ */
+export function mostrarCuadroVideo(event: Event): void {
+  const video = event.target;
+  if (!(video instanceof HTMLVideoElement)) return;
+  if (video.dataset['cuadro'] === '1' || colaCuadros.includes(video)) return;
+  colaCuadros.push(video);
+  void drenarCuadros();
+}
+
+async function drenarCuadros(): Promise<void> {
+  if (pintandoCuadro) return;
+  const video = colaCuadros.shift();
+  if (!video) return;
+  pintandoCuadro = true;
+  try {
+    if (video.readyState < 1) {
+      await new Promise<void>((resolve) => {
+        const seguir = () => {
+          window.clearTimeout(espera);
+          resolve();
+        };
+        const espera = window.setTimeout(seguir, 2000);
+        video.addEventListener('loadedmetadata', seguir, { once: true });
+      });
+    }
+    const duracion = Number.isFinite(video.duration) ? video.duration : 0;
+    // El primer cuadro de varios videos es negro; 0.1 s ya muestra la imagen.
+    const destino = duracion > 0.15 ? 0.1 : 0;
+    await new Promise<void>((resolve) => {
+      let cerrado = false;
+      const listo = () => {
+        if (cerrado) return;
+        cerrado = true;
+        window.clearTimeout(timer);
+        video.removeEventListener('seeked', listo);
+        video.pause();
+        video.dataset['cuadro'] = '1';
+        resolve();
+      };
+      const timer = window.setTimeout(listo, 2000);
+      if (video.readyState >= 2 && Math.abs(video.currentTime - destino) < 0.05) {
+        listo();
+        return;
+      }
+      video.addEventListener('seeked', listo);
+      try {
+        video.currentTime = destino;
+      } catch {
+        listo();
+      }
+    });
+  } finally {
+    pintandoCuadro = false;
+    void drenarCuadros();
+  }
+}

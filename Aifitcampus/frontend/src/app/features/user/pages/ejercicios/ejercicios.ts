@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { formatearDuracion } from '../../../../core/interfaces/ejercicio';
 import { prepararPaso } from '../../../../core/interfaces/paso-rutina';
 import { Rutina, RutinasService } from '../../../../core/services/rutinas.service';
+import { mostrarCuadroVideo } from '../../../../core/utils/recurso-local';
 
 /**
  * Rutina activa: los ejercicios que el administrador configuró para las pausas.
@@ -26,6 +27,11 @@ export class Ejercicios implements OnInit {
   );
 
   readonly formatear = formatearDuracion;
+  readonly mostrarCuadro = mostrarCuadroVideo;
+
+  readonly duracionVisible = computed(() =>
+    this.pasos().reduce((total, paso) => total + paso.duracionSegundos, 0),
+  );
 
   async ngOnInit(): Promise<void> {
     try {

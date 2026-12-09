@@ -12,8 +12,8 @@
             <span>{{ r.routineType?.name }}</span>
           }
           <span>{{ pasos().length }} ejercicios</span>
-          @if (r.totalDurationSeconds) {
-            <span>{{ formatear(r.totalDurationSeconds ?? 0) }}</span>
+          @if (duracionVisible()) {
+            <span>{{ formatear(duracionVisible()) }}</span>
           }
         </div>
       }
@@ -35,7 +35,13 @@
         <article class="card-ej">
           <div class="card-ej__media">
             @if (paso.tipoRecurso === 'video' && paso.urlRecurso) {
-              <video [src]="paso.urlRecurso" muted playsinline preload="metadata"></video>
+              <video
+                [src]="paso.urlRecurso"
+                muted
+                playsinline
+                preload="metadata"
+                (loadedmetadata)="mostrarCuadro($event)"
+              ></video>
             } @else if (paso.tipoRecurso === 'image' && paso.urlRecurso) {
               <img [src]="paso.urlRecurso" [alt]="paso.nombre" />
             } @else {

@@ -47,6 +47,14 @@
     </label>
 
     <button type="button" class="btn-limpiar" (click)="limpiarFiltros()">Limpiar filtros</button>
+    <button
+      type="button"
+      class="btn-exportar"
+      (click)="exportar()"
+      [disabled]="cargando() || exportando() || registros().length === 0"
+    >
+      {{ exportando() ? 'Exportando...' : 'Exportar' }}
+    </button>
   </section>
 
   @if (error()) {

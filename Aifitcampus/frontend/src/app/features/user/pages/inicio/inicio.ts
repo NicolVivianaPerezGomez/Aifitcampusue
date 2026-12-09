@@ -16,6 +16,7 @@ import {
   RecomendacionPausaService,
 } from '../../../../core/services/recomendacion-pausa.service';
 import { Rutina, RutinasService } from '../../../../core/services/rutinas.service';
+import { mostrarCuadroVideo } from '../../../../core/utils/recurso-local';
 import { RelojContador } from '../../../../shared/components/reloj-contador/reloj-contador';
 
 /**
@@ -70,6 +71,7 @@ export class Inicio {
   readonly vista360 = signal(false);
 
   readonly formatear = formatearDuracion;
+  readonly mostrarCuadro = mostrarCuadroVideo;
 
   readonly hayRutina = computed(() => this.pasos().length > 0);
 

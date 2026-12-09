@@ -22,10 +22,10 @@ export class ExerciseRoutineModel {
   @PrimaryGeneratedColumn({ type: "integer", name: "id" })
   id: number;
 
-  @Column("integer", { name: "routine_id", unique: true })
+  @Column("integer", { name: "routine_id" })
   routineId: number;
 
-  @Column("integer", { name: "order_index", unique: true })
+  @Column("integer", { name: "order_index" })
   orderIndex: number;
 
   @Column("integer", { name: "sets", nullable: true })

@@ -11,6 +11,18 @@ export interface TipoRutina {
   isActive: boolean;
 }
 
+/** Ejercicio activo del catálogo (GET /api/exercises). */
+interface EjercicioCatalogoApi {
+  id: number;
+  name: string;
+  description: string | null;
+  durationSeconds: number | null;
+  resourceType: string | null;
+  resourceUrl: string | null;
+  isActive: boolean;
+  category: { id: number; name: string } | null;
+}
+
 /** Ejercicio dentro de una rutina */
 export interface EjercicioDeRutina {
   exerciseId: number;
@@ -67,7 +79,54 @@ export class RutinasService {
   /** Primera rutina activa: la que ejecuta el colaborador desde Inicio. */
   async obtenerRutinaActiva(): Promise<Rutina | null> {
     const rutinas = await this.listar();
-    return rutinas.find((r) => r.isActive) ?? null;
+    const activa = rutinas.find((r) => r.isActive) ?? null;
+    if (!activa) return null;
+    return this.conEjerciciosDelCatalogo(activa);
+  }
+
+  /**
+   * El catálogo de admin es la fuente de los videos. Si un ejercicio activo
+   * con recurso no está en la rutina, igual se muestra al colaborador.
+   */
+  private async conEjerciciosDelCatalogo(rutina: Rutina): Promise<Rutina> {
+    let catalogo: EjercicioCatalogoApi[] = [];
+    try {
+      catalogo = await firstValueFrom(
+        this.http.get<EjercicioCatalogoApi[]>(`${environment.apiUrl}/exercises`),
+      );
+    } catch {
+      return rutina;
+    }
+
+    const presentes = new Set(
+      rutina.exercises
+        .map((item) => item.exerciseId || item.exercise?.id)
+        .filter((id): id is number => typeof id === 'number' && id > 0),
+    );
+    const maxOrden = rutina.exercises.reduce((max, item) => Math.max(max, item.orderIndex ?? 0), 0);
+    const faltantes: EjercicioDeRutina[] = catalogo
+      .filter((ejercicio) => ejercicio.isActive && ejercicio.resourceUrl && !presentes.has(ejercicio.id))
+      .map((ejercicio, index) => ({
+        exerciseId: ejercicio.id,
+        orderIndex: maxOrden + index + 1,
+        sets: 1,
+        reps: null,
+        restSeconds: null,
+        exercise: {
+          id: ejercicio.id,
+          name: ejercicio.name,
+          description: ejercicio.description,
+          durationSeconds: ejercicio.durationSeconds,
+          resourceType: ejercicio.resourceType,
+          resourceUrl: ejercicio.resourceUrl,
+          category: ejercicio.category
+            ? { id: ejercicio.category.id, name: ejercicio.category.name }
+            : null,
+        },
+      }));
+
+    if (faltantes.length === 0) return rutina;
+    return { ...rutina, exercises: [...rutina.exercises, ...faltantes] };
   }
 
   /**

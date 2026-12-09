@@ -105,6 +105,34 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 35%, transparent);
 }
 
+.btn-exportar {
+  min-height: 2.5rem;
+  padding: 0 1.15rem;
+  border: 0;
+  border-radius: 10px;
+  background: var(--color-secondary);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 16px color-mix(in srgb, var(--color-secondary) 22%, transparent);
+}
+
+.btn-exportar:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+
+.btn-exportar:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-secondary) 35%, transparent);
+}
+
+.btn-exportar:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .cargando {
   text-align: center;
   padding: 2.5rem 1rem;
