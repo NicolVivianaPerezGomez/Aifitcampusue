@@ -70,10 +70,6 @@
 
     <form (ngSubmit)="guardar()">
 
-      @if (errorGuardado) {
-        <p class="error-guardado" role="alert">{{ errorGuardado }}</p>
-      }
-
       <section class="contenido-formulario">
 
 
@@ -159,11 +155,19 @@
 
               Hora de envío
 
-              <input
-                id="hora"
-                type="time"
-                name="notification_time"
-              />
+              <span class="selector-hora">
+                <select id="hora" name="notification_hour" [(ngModel)]="horaSeleccionada" aria-label="Hora">
+                  @for (hora of horas; track hora) {
+                    <option [value]="hora">{{ hora }}</option>
+                  }
+                </select>
+                <span aria-hidden="true">:</span>
+                <select name="notification_minute" [(ngModel)]="minutoSeleccionado" aria-label="Minutos">
+                  @for (minuto of minutos; track minuto) {
+                    <option [value]="minuto">{{ minuto }}</option>
+                  }
+                </select>
+              </span>
 
             </label>
 
@@ -174,7 +178,7 @@
           <!-- ESTADO -->
           <!-- ================================= -->
 
-          <label class="fila-switch">
+          <div class="fila-switch">
 
             <span>
 
@@ -188,13 +192,16 @@
 
             </span>
 
-            <input
-              type="checkbox"
-              name="is_active"
-              [(ngModel)]="activa"
-            />
+            <button
+              type="button"
+              class="control-switch"
+              role="switch"
+              aria-label="Notificación activa"
+              [attr.aria-checked]="activa"
+              (click)="activa = !activa"
+            ><span aria-hidden="true">✓</span></button>
 
-          </label>
+          </div>
 
         </section>
 
@@ -223,105 +230,22 @@
           </p>
 
 
-          <section class="dias">
-
-            <label>
-
-              <input
-                type="checkbox"
-                checked
-              />
-
-              <span>
-                Lunes
-              </span>
-
-            </label>
-
-
-            <label>
-
-              <input
-                type="checkbox"
-                checked
-              />
-
-              <span>
-                Martes
-              </span>
-
-            </label>
-
-
-            <label>
-
-              <input
-                type="checkbox"
-                checked
-              />
-
-              <span>
-                Miércoles
-              </span>
-
-            </label>
-
-
-            <label>
-
-              <input
-                type="checkbox"
-                checked
-              />
-
-              <span>
-                Jueves
-              </span>
-
-            </label>
-
-
-            <label>
-
-              <input
-                type="checkbox"
-                checked
-              />
-
-              <span>
-                Viernes
-              </span>
-
-            </label>
-
-
-            <label>
-
-              <input type="checkbox" />
-
-              <span>
-                Sábado
-              </span>
-
-            </label>
-
-
-            <label>
-
-              <input type="checkbox" />
-
-              <span>
-                Domingo
-              </span>
-
-            </label>
-
+          <section class="dias" role="group" aria-label="Días de la semana">
+            @for (dia of diasSemana; track dia.numero) {
+              <button
+                type="button"
+                class="dia-opcion"
+                [class.seleccionado]="diasSeleccionados.includes(dia.numero)"
+                [attr.aria-pressed]="diasSeleccionados.includes(dia.numero)"
+                (click)="alternarDia(dia.numero)"
+              >{{ dia.nombre }}</button>
+            }
           </section>
 
 
           <!-- recordatorio -->
 
-          <label class="fila-switch">
+          <div class="fila-switch">
 
             <span>
 
@@ -335,16 +259,21 @@
 
             </span>
 
-            <input
-              type="checkbox"
-              name="reminder"
-            />
+            <button
+              type="button"
+              class="control-switch"
+              role="switch"
+              aria-label="Enviar recordatorio"
+              [attr.aria-checked]="recordatorio"
+              (click)="recordatorio = !recordatorio"
+            ><span aria-hidden="true">✓</span></button>
 
-          </label>
+          </div>
 
 
           <!-- minutos -->
 
+          @if (recordatorio) {
           <label for="minutos-recordatorio">
 
             Minutos antes del recordatorio
@@ -355,9 +284,11 @@
               name="reminder_minutes"
               min="1"
               placeholder="10"
+              [(ngModel)]="minutosRecordatorio"
             />
 
           </label>
+          }
 
           <!-- destinatarios -->
           <p class="etiqueta">Destinatarios</p>
@@ -368,41 +299,47 @@
               su programación y contenido.
             </p>
           } @else {
-            <section class="destinatarios">
-              <label class="destinatario-opcion">
-                <input
-                  type="radio"
-                  name="modoDestinatarios"
-                  [checked]="modoDestinatarios === 'todos'"
-                  (change)="modoDestinatarios = 'todos'"
-                />
+            <section class="destinatarios" role="radiogroup" aria-label="Destinatarios">
+              <button
+                type="button"
+                class="destinatario-opcion"
+                role="radio"
+                [attr.aria-checked]="modoDestinatarios === 'todos'"
+                [class.seleccionado]="modoDestinatarios === 'todos'"
+                (click)="modoDestinatarios = 'todos'"
+              >
+                <span class="indicador-radio" aria-hidden="true"></span>
                 <span>Todos los usuarios activos</span>
-              </label>
+              </button>
 
-              <label class="destinatario-opcion">
-                <input
-                  type="radio"
-                  name="modoDestinatarios"
-                  [checked]="modoDestinatarios === 'departamentos'"
-                  (change)="modoDestinatarios = 'departamentos'"
-                />
+              <button
+                type="button"
+                class="destinatario-opcion"
+                role="radio"
+                [attr.aria-checked]="modoDestinatarios === 'departamentos'"
+                [class.seleccionado]="modoDestinatarios === 'departamentos'"
+                (click)="modoDestinatarios = 'departamentos'"
+              >
+                <span class="indicador-radio" aria-hidden="true"></span>
                 <span>Seleccionar departamentos</span>
-              </label>
+              </button>
 
               @if (modoDestinatarios === 'departamentos') {
                 <p class="ayuda">El aviso llegará a los usuarios activos de los departamentos seleccionados.</p>
 
                 <div class="lista-departamentos">
                   @for (department of departamentosDisponibles(); track department) {
-                    <label class="departamento">
-                      <input
-                        type="checkbox"
-                        [checked]="departamentosSeleccionados.includes(department)"
-                        (change)="alternarDepartamento(department)"
-                      />
+                    <button
+                      type="button"
+                      class="departamento"
+                      [class.seleccionado]="departamentosSeleccionados.includes(department)"
+                      [attr.aria-pressed]="departamentosSeleccionados.includes(department)"
+                      (click)="alternarDepartamento(department)"
+                    >
+                      <span class="indicador-checkbox" aria-hidden="true"></span>
                       <span>{{ department }}</span>
                       <small>{{ cantidadUsuarios(department) }} usuarios</small>
-                    </label>
+                    </button>
                   } @empty {
                     <p class="ayuda">No hay departamentos asignados a usuarios activos.</p>
                   }
@@ -420,6 +357,10 @@
       <!-- BOTONES -->
       <!-- ================================= -->
 
+      @if (errorGuardado) {
+        <p class="error-guardado" role="alert">{{ errorGuardado }}</p>
+      }
+
       <footer class="acciones-modal">
 
         <button
@@ -435,6 +376,7 @@
           type="submit"
           class="boton-principal"
           [disabled]="guardando"
+          (click)="guardar()"
         >
 
           @if (guardando) {

@@ -146,6 +146,16 @@ textarea {
   gap: 0.65rem;
   grid-template-columns: 1fr 1fr;
 }
+.selector-hora {
+  align-items: center;
+  display: flex;
+  gap: 0.35rem;
+  margin-top: 0.3rem;
+}
+.selector-hora select {
+  margin-top: 0;
+  min-width: 0;
+}
 .fila-switch {
   align-items: center;
   background: var(--color-surface);
@@ -162,72 +172,69 @@ textarea {
   font-size: var(--fs-caption);
   font-weight: var(--fw-regular);
 }
-.fila-switch input {
+.control-switch {
+  align-items: center;
   appearance: none;
-  -webkit-appearance: none;
   background: var(--color-surface);
   border: 2px solid var(--color-gray-border);
   border-radius: 4px;
   cursor: pointer;
+  display: inline-flex;
   height: 20px;
   margin: 0;
-  position: relative;
+  justify-content: center;
   transition: all 0.2s ease;
   width: 20px;
   flex-shrink: 0;
 }
-.fila-switch input:checked {
+.control-switch[aria-checked='true'] {
   background: var(--color-secondary);
   border-color: var(--color-secondary);
 }
-.fila-switch input:checked::after {
-  content: '✓';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
+.control-switch span {
   color: var(--color-white);
   font-size: 14px;
   font-weight: var(--fw-bold);
   line-height: 1;
+}
+.control-switch:not([aria-checked='true']) span {
+  visibility: hidden;
+}
+.control-switch:focus-visible,
+.dia-opcion:focus-visible,
+.destinatario-opcion:focus-visible,
+.departamento:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--color-primary) 55%, transparent);
+  outline-offset: 2px;
 }
 .dias {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
 }
-.dias label {
-  cursor: pointer;
-  margin: 0;
-}
-.dias input {
-  height: 1px;
-  opacity: 0;
-  position: absolute;
-  width: 1px;
-}
-.dias span {
+.dia-opcion {
   background: var(--color-surface);
   border: 1px solid var(--color-gray-border);
   border-radius: 8px;
   color: var(--color-gray-text);
-  display: block;
+  cursor: pointer;
+  font: inherit;
   font-size: var(--fs-caption);
   padding: 0.5rem 0.75rem;
   font-weight: var(--fw-medium);
   transition: all 0.2s ease;
 }
-.dias label:hover span {
+.dia-opcion:hover {
   border-color: var(--color-secondary);
   color: var(--color-secondary);
   background: var(--color-redsupport);
 }
-.dias input:checked + span {
+.dia-opcion.seleccionado {
   background: var(--color-secondary);
   border-color: var(--color-secondary);
   color: var(--color-white);
 }
-.dias label:hover input:checked + span {
+.dia-opcion.seleccionado:hover {
   background: var(--color-magenta);
   border-color: var(--color-magenta);
 }
@@ -235,10 +242,6 @@ textarea {
   font-weight: var(--fw-bold);
   color: var(--color-muted);
   font-size: var(--fs-caption);
-}
-/* Ocultar visualmente minutos del recordatorio (la lógica sigue intacta). */
-label[for="minutos-recordatorio"] {
-  display: none;
 }
 /* Sección: acciones y comportamiento responsive. */
 .acciones-modal {
@@ -295,21 +298,35 @@ label[for="minutos-recordatorio"] {
   border-radius: 8px;
   cursor: pointer;
   display: flex;
+  font: inherit;
   gap: 0.5rem;
   margin: 0;
   padding: 0.65rem;
+  text-align: left;
+  width: 100%;
 }
-.destinatario-opcion input {
-  accent-color: var(--color-secondary);
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-  display: inline-block;
+.destinatario-opcion.seleccionado {
+  border-color: color-mix(in srgb, var(--color-secondary) 28%, var(--color-card-border));
+}
+.indicador-radio {
+  align-items: center;
+  border: 2px solid var(--color-muted);
+  border-radius: 50%;
+  display: inline-flex;
   flex: 0 0 18px;
-  margin: 0;
   height: 18px;
-  padding: 0;
+  justify-content: center;
   width: 18px;
+}
+.destinatario-opcion.seleccionado .indicador-radio {
+  border-color: var(--color-secondary);
+}
+.destinatario-opcion.seleccionado .indicador-radio::after {
+  background: var(--color-secondary);
+  border-radius: 50%;
+  content: '';
+  height: 8px;
+  width: 8px;
 }
 .destinatario-opcion span {
   color: var(--color-text);
@@ -325,12 +342,16 @@ label[for="minutos-recordatorio"] {
 }
 .lista-departamentos .departamento {
   align-items: center;
+  background: var(--color-surface);
   border-bottom: 1px solid var(--color-card-border);
   cursor: pointer;
   display: flex;
   gap: 0.65rem;
+  font: inherit;
   margin: 0;
   padding: 0.5rem 0.65rem;
+  text-align: left;
+  width: 100%;
 }
 .lista-departamentos .departamento:last-child {
   border-bottom: none;
@@ -338,17 +359,26 @@ label[for="minutos-recordatorio"] {
 .lista-departamentos .departamento:hover {
   background: var(--color-surface-muted);
 }
-.lista-departamentos .departamento input {
-  accent-color: var(--color-secondary);
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-  display: inline-block;
+.indicador-checkbox {
+  align-items: center;
+  border: 1.5px solid var(--color-gray-border);
+  border-radius: 4px;
+  display: inline-flex;
   flex: 0 0 16px;
-  margin: 0;
   height: 16px;
-  padding: 0;
+  justify-content: center;
   width: 16px;
+}
+.departamento.seleccionado .indicador-checkbox {
+  background: var(--color-secondary);
+  border-color: var(--color-secondary);
+}
+.departamento.seleccionado .indicador-checkbox::after {
+  color: var(--color-white);
+  content: '✓';
+  font-size: 12px;
+  font-weight: var(--fw-bold);
+  line-height: 1;
 }
 .lista-departamentos .departamento span {
   color: var(--color-gray-text);

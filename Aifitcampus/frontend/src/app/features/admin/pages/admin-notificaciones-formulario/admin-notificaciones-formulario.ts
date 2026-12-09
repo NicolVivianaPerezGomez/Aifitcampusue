@@ -85,6 +85,22 @@ export class AdminNotificacionesFormulario
   // La notificación se envía a todos o a los departamentos seleccionados.
   modoDestinatarios: 'todos' | 'departamentos' = 'todos';
   departamentosSeleccionados: string[] = [];
+  readonly diasSemana = [
+    { numero: 1, nombre: 'Lunes' },
+    { numero: 2, nombre: 'Martes' },
+    { numero: 3, nombre: 'Miércoles' },
+    { numero: 4, nombre: 'Jueves' },
+    { numero: 5, nombre: 'Viernes' },
+    { numero: 6, nombre: 'Sábado' },
+    { numero: 7, nombre: 'Domingo' },
+  ];
+  diasSeleccionados = [1, 2, 3, 4, 5];
+  readonly horas = Array.from({ length: 24 }, (_, hora) => String(hora).padStart(2, '0'));
+  readonly minutos = Array.from({ length: 60 }, (_, minuto) => String(minuto).padStart(2, '0'));
+  horaSeleccionada = '09';
+  minutoSeleccionado = '00';
+  recordatorio = false;
+  minutosRecordatorio: number | null = null;
 
   errorGuardado = '';
   guardando = false;
@@ -351,12 +367,9 @@ export class AdminNotificacionesFormulario
       // HORA
       // ======================================
 
-      (
-        document.getElementById(
-          'hora'
-        ) as HTMLInputElement
-      ).value =
-        notificacion.notificationTime ?? '';
+      const [hora = '09', minuto = '00'] = (notificacion.notificationTime ?? '09:00').split(':');
+      this.horaSeleccionada = hora.padStart(2, '0');
+      this.minutoSeleccionado = minuto.slice(0, 2).padStart(2, '0');
 
 
 
@@ -373,12 +386,7 @@ export class AdminNotificacionesFormulario
       // RECORDATORIO
       // ======================================
 
-      (
-        document.querySelector(
-          'input[name="reminder"]'
-        ) as HTMLInputElement
-      ).checked =
-        notificacion.reminder;
+      this.recordatorio = notificacion.reminder;
 
 
 
@@ -386,14 +394,7 @@ export class AdminNotificacionesFormulario
       // MINUTOS DEL RECORDATORIO
       // ======================================
 
-      (
-        document.getElementById(
-          'minutos-recordatorio'
-        ) as HTMLInputElement
-      ).value =
-        String(
-          notificacion.reminderMinutes ?? ''
-        );
+      this.minutosRecordatorio = notificacion.reminderMinutes;
 
 
 
@@ -420,36 +421,9 @@ export class AdminNotificacionesFormulario
       };
 
 
-      // Buscamos todos los checkbox
-      // de los días.
-      const checkboxes =
-        document.querySelectorAll(
-          '.dias input[type="checkbox"]'
-        );
-
-
-      checkboxes.forEach(
-        (input, index) => {
-
-
-          // Revisamos si el día está
-          // guardado en la notificación.
-          const diaSeleccionado =
-            notificacion.days.some(
-              (dia) =>
-                diasNumeros[dia] ===
-                index + 1
-            );
-
-
-          // Marcamos o desmarcamos
-          // el checkbox.
-          (
-            input as HTMLInputElement
-          ).checked =
-            diaSeleccionado;
-        }
-      );
+      this.diasSeleccionados = notificacion.days
+        .map((dia) => diasNumeros[dia.toLowerCase()])
+        .filter((dia): dia is number => dia !== undefined);
 
 
     } catch (error) {
@@ -534,7 +508,12 @@ export class AdminNotificacionesFormulario
       this.departamentosSeleccionados.push(department);
     }
 
-    this.changeDetectorRef.detectChanges();
+  }
+
+  alternarDia(numero: number): void {
+    this.diasSeleccionados = this.diasSeleccionados.includes(numero)
+      ? this.diasSeleccionados.filter((dia) => dia !== numero)
+      : [...this.diasSeleccionados, numero].sort((a, b) => a - b);
   }
 
   cerrarFormulario(): void {
@@ -605,12 +584,7 @@ export class AdminNotificacionesFormulario
     // HORA
     // ======================================
 
-    const hora =
-      (
-        document.getElementById(
-          'hora'
-        ) as HTMLInputElement
-      ).value;
+    const hora = `${this.horaSeleccionada}:${this.minutoSeleccionado}`;
 
 
 
@@ -627,12 +601,7 @@ export class AdminNotificacionesFormulario
     // RECORDATORIO
     // ======================================
 
-    const recordatorio =
-      (
-        document.querySelector(
-          'input[name="reminder"]'
-        ) as HTMLInputElement
-      ).checked;
+    const recordatorio = this.recordatorio;
 
 
 
@@ -640,14 +609,7 @@ export class AdminNotificacionesFormulario
     // MINUTOS
     // ======================================
 
-    const minutos =
-      Number(
-        (
-          document.getElementById(
-            'minutos-recordatorio'
-          ) as HTMLInputElement
-        ).value
-      );
+    const minutos = this.minutosRecordatorio ?? 0;
 
 
 
@@ -655,33 +617,7 @@ export class AdminNotificacionesFormulario
     // DÍAS
     // ======================================
 
-    const dias =
-      Array.from(
-        document.querySelectorAll(
-          '.dias input[type="checkbox"]'
-        )
-      )
-        .map(
-          (input, index) => ({
-
-            seleccionado:
-              (
-                input as HTMLInputElement
-              ).checked,
-
-            dia:
-              index + 1,
-
-          })
-        )
-        .filter(
-          (item) =>
-            item.seleccionado
-        )
-        .map(
-          (item) =>
-            item.dia
-        );
+    const dias = this.diasSeleccionados;
 
 
 
