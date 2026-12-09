@@ -18,6 +18,23 @@ const categoryAdapter = new ExerciseCategoryAdapter();
 const auditAdapter = new AuditAdapter();
 
 export class ExerciseController {
+  // POST /exercises/upload -> guarda el video/imagen y devuelve su ruta /uploads/...
+  static async upload(req: AuthRequest, res: Response) {
+    try {
+      const file = req.file;
+      if (!file) {
+        throw new AppError("Debes enviar un archivo (video o imagen).", 400);
+      }
+      return res.status(201).json({
+        url: `/uploads/${file.filename}`,
+        filename: file.filename,
+        tipoRecurso: file.mimetype.startsWith("image/") ? "image" : "video",
+      });
+    } catch (error) {
+      return ExerciseController.handleError(error, res);
+    }
+  }
+
   static async create(req: AuthRequest, res: Response) {
     try {
       const exercise = await new CreateExercise(exerciseAdapter, categoryAdapter, auditAdapter).execute(

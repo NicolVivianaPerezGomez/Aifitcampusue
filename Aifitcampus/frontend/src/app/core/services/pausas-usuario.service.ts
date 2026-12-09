@@ -53,8 +53,19 @@ export class PausasUsuarioService {
   }
 
   private calcularResumen(logs: RoutineLogApi[]): ResumenMisPausas {
-    const completadas = logs.filter((l) => l.status === 'completed');
+    const completadas = logs.filter((l) => this.esCompletada(l));
     const totalSegundos = completadas.reduce((acc, l) => acc + (l.durationSeconds ?? 0), 0);
+    const haceSieteDias = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    const sesionesSemana = logs.filter(
+      (l) => new Date(l.startedAt).getTime() >= haceSieteDias,
+    ).length;
+    const ahora = new Date();
+    const diasActivosMes = new Set(
+      logs
+        .map((l) => new Date(l.startedAt))
+        .filter((f) => f.getFullYear() === ahora.getFullYear() && f.getMonth() === ahora.getMonth())
+        .map((f) => this.claveDia(f)),
+    ).size;
 
     const historial: HistorialPausa[] = logs.map((l, i) => ({
       id: String(l.id),
@@ -63,17 +74,17 @@ export class PausasUsuarioService {
       duracionSegundos: l.durationSeconds ?? 0,
       porcentaje: l.completionPercentage ?? 0,
       animo: this.animoDesdeEstado(l.status),
-      completada: l.status === 'completed',
+      completada: this.esCompletada(l),
     }));
 
     return {
-      rachaDias: this.calcularRacha(logs),
+      rachaDias: this.calcularRacha(completadas),
       cumplimiento: logs.length > 0 ? Math.round((completadas.length / logs.length) * 100) : 0,
       pausasCompletadas: completadas.length,
       pausasProgramadas: logs.length,
-      sesionesSemana: logs.length,
+      sesionesSemana,
       minutosInvertidos: Math.round(totalSegundos / 60),
-      diasActivosMes: new Set(logs.map((l) => l.startedAt.slice(0, 10))).size,
+      diasActivosMes,
       tasaFinalizacion: logs.length > 0 ? Math.round((completadas.length / logs.length) * 100) : 0,
       historial,
     };
@@ -110,23 +121,43 @@ export class PausasUsuarioService {
     return `${dias[fecha.getDay()]} · ${hora}`;
   }
 
+  /**
+   * El backend guarda `completada`/`abandonada` (ROUTINE_LOG_STATUS).
+   * Se acepta también el término en inglés por registros antiguos.
+   * Cualquier otro estado (abandonada, omitida, parcial) cuenta como omitida.
+   */
+  private esCompletada(log: RoutineLogApi): boolean {
+    const estado = log.status?.trim().toLowerCase();
+    if (estado === 'completada' || estado === 'completed') return true;
+    return !estado && (log.completionPercentage ?? 0) >= 100;
+  }
+
   private animoDesdeEstado(status: string | null): string {
-    switch (status) {
+    switch (status?.trim().toLowerCase()) {
+      case 'completada':
       case 'completed': return 'Bien';
+      case 'abandonada':
+      case 'abandoned':
       case 'partial': return 'Normal';
       default: return 'Cansado';
     }
   }
 
+  private claveDia(fecha: Date): string {
+    const mes = String(fecha.getMonth() + 1).padStart(2, '0');
+    const dia = String(fecha.getDate()).padStart(2, '0');
+    return `${fecha.getFullYear()}-${mes}-${dia}`;
+  }
+
   private calcularRacha(logs: RoutineLogApi[]): number {
     if (logs.length === 0) return 0;
-    const dias = new Set(logs.map((l) => l.startedAt.slice(0, 10)));
+    const dias = new Set(logs.map((l) => this.claveDia(new Date(l.startedAt))));
     let racha = 0;
     const hoy = new Date();
     for (let i = 0; i < 365; i++) {
       const fecha = new Date(hoy);
       fecha.setDate(hoy.getDate() - i);
-      const clave = fecha.toISOString().slice(0, 10);
+      const clave = this.claveDia(fecha);
       if (dias.has(clave)) racha++;
       else if (i > 0) break;
     }

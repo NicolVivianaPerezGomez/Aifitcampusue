@@ -34,6 +34,8 @@ const updateRoutineSchema = Joi.object({
 
 const logExecutionSchema = Joi.object({
   durationSeconds: Joi.number().integer().min(0).required(),
+  completed: Joi.boolean().optional(),
+  completionPercentage: Joi.number().integer().min(0).max(100).optional(),
 });
 
 const createRoutineTypeSchema = Joi.object({

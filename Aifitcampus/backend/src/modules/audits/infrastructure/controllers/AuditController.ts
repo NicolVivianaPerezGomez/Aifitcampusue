@@ -10,7 +10,7 @@ import { AuditFilter } from "../../domain/ports/AuditPort";
 const auditAdapter = new AuditAdapter();
 
 export class AuditController {
-  // GET /audits?userId=&entity=&action=&limit=&offset=
+  // GET /audits?userId=&userActive=&department=&entity=&action=&limit=&offset=
   static async getAll(req: AuthRequest, res: Response) {
     try {
       const filter: AuditFilter = {};
@@ -18,6 +18,7 @@ export class AuditController {
       if (req.query.userActive !== undefined) {
         filter.userActive = String(req.query.userActive) === "true";
       }
+      if (req.query.department) filter.department = String(req.query.department);
       if (req.query.entity) filter.entity = String(req.query.entity);
       if (req.query.action) filter.action = String(req.query.action);
       if (req.query.limit) filter.limit = Number(req.query.limit);

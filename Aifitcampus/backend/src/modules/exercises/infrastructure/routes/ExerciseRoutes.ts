@@ -3,6 +3,7 @@ import { ExerciseController } from "../controllers/ExerciseController";
 import { ExerciseCategoryController } from "../controllers/ExerciseCategoryController";
 import { authMiddleware } from "../../../../shared/middleware/auth.middleware";
 import { adminMiddleware } from "../../../../shared/middleware/admin.middleware";
+import { uploadExerciseFile } from "../middleware/exercise-upload";
 import {
   validateCreateExercise,
   validateUpdateExercise,
@@ -21,6 +22,7 @@ router.delete("/exercise-categories/:id", authMiddleware, adminMiddleware, Exerc
 // Ejercicios (por video)
 router.get("/exercises", authMiddleware, ExerciseController.getAll);
 router.get("/exercises/:id", authMiddleware, ExerciseController.getById);
+router.post("/exercises/upload", authMiddleware, adminMiddleware, uploadExerciseFile, ExerciseController.upload);
 router.post("/exercises", authMiddleware, adminMiddleware, validateCreateExercise, ExerciseController.create);
 router.patch("/exercises/:id", authMiddleware, adminMiddleware, validateUpdateExercise, ExerciseController.update);
 router.delete("/exercises/:id", authMiddleware, adminMiddleware, ExerciseController.remove);

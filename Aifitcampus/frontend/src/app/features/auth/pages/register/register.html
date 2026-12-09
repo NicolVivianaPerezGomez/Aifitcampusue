@@ -97,6 +97,23 @@
             <small class="mensaje-error">El programa es obligatorio.</small>
           }
 
+          <label for="departamento">
+            Departamento
+            <input
+              id="departamento"
+              type="text"
+              formControlName="departamento"
+              placeholder="Nombre de tu departamento"
+              autocomplete="organization"
+              [class.input-invalido]="isControlInvalid('departamento')"
+            />
+          </label>
+          @if (hasError('departamento', 'required')) {
+            <small class="mensaje-error">El departamento es obligatorio.</small>
+          } @else if (hasError('departamento', 'minlength')) {
+            <small class="mensaje-error">Mínimo 2 caracteres.</small>
+          }
+
           @if (error) {
             <p class="alerta" role="alert">{{ error }}</p>
           }

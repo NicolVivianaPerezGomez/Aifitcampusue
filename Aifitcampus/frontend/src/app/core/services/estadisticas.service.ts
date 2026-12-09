@@ -95,15 +95,23 @@ export class EstadisticasService {
   async obtenerResumenUsuario(nombre: string): Promise<ResumenUsuario> {
     try {
       const logs = await firstValueFrom(this.http.get<RoutineLogApi[]>(this.urlHistorial));
-      const completados = logs.filter((l) => l.status === 'completed');
+      // El backend guarda `completada`/`abandonada`; se acepta también el inglés.
+      const completados = logs.filter((l) => {
+        const estado = l.status?.trim().toLowerCase();
+        return estado === 'completada' || estado === 'completed';
+      });
       const totalSegundos = completados.reduce((acc, l) => acc + (l.durationSeconds ?? 0), 0);
+      const haceSieteDias = Date.now() - 7 * 24 * 60 * 60 * 1000;
+      const sesionesSemana = logs.filter(
+        (l) => new Date(l.startedAt).getTime() >= haceSieteDias,
+      ).length;
 
       return {
         nombre,
         saludo: this.generarSaludo(),
         pausasCompletadas: completados.length,
-        sesionesSemana: logs.length,
-        rachaDias: this.calcularRacha(logs),
+        sesionesSemana,
+        rachaDias: this.calcularRacha(completados),
         cumplimiento: logs.length > 0 ? Math.round((completados.length / logs.length) * 100) : 0,
         minutosInvertidos: Math.round(totalSegundos / 60),
         proximaPausa: {
@@ -142,16 +150,21 @@ export class EstadisticasService {
     return 'Buenas noches';
   }
 
-  /** Calcula la racha de días consecutivos con actividad. */
+  /** Calcula la racha de días consecutivos con pausas completadas. */
   private calcularRacha(logs: RoutineLogApi[]): number {
     if (logs.length === 0) return 0;
-    const dias = new Set(logs.map((l) => l.startedAt.slice(0, 10)));
+    const claveDia = (fecha: Date): string => {
+      const mes = String(fecha.getMonth() + 1).padStart(2, '0');
+      const dia = String(fecha.getDate()).padStart(2, '0');
+      return `${fecha.getFullYear()}-${mes}-${dia}`;
+    };
+    const dias = new Set(logs.map((l) => claveDia(new Date(l.startedAt))));
     let racha = 0;
     const hoy = new Date();
     for (let i = 0; i < 365; i++) {
       const fecha = new Date(hoy);
       fecha.setDate(fecha.getDate() - i);
-      const clave = fecha.toISOString().slice(0, 10);
+      const clave = claveDia(fecha);
       if (dias.has(clave)) {
         racha++;
       } else if (i > 0) {

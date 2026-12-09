@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TipoAviso, TipoRecurso } from '../../../../core/interfaces/ejercicio';
 import { EjerciciosService } from '../../../../core/services/ejercicios.service';
 import { mensajeError } from '../../../../core/services/api-error';
+import { BACKEND_BASE } from '../../../../core/utils/recurso-local';
 
 @Component({
   imports: [RouterLink, ReactiveFormsModule],
@@ -21,6 +22,10 @@ export class AdminEjerciciosFormulario implements OnInit {
   readonly cargandoArchivo = signal(false);
   readonly errorArchivo = signal('');
   readonly nombreArchivo = signal('');
+  /** Nombre del archivo que ya tenía el ejercicio (solo en edición). */
+  readonly archivoActual = signal('');
+  /** Ruta corta (`/uploads/...`) del archivo recién subido, si lo hay. */
+  readonly recursoSubido = signal('');
   readonly guardando = signal(false);
   readonly errorGuardar = signal('');
 
@@ -30,7 +35,8 @@ export class AdminEjerciciosFormulario implements OnInit {
     duracionSegundos: [60, [Validators.required, Validators.min(1)]],
     categoria: ['', Validators.required],
     tipoRecurso: ['video' as TipoRecurso, Validators.required],
-    urlRecurso: ['', [Validators.required]],
+    // La URL es opcional: solo se usa si no se sube un archivo.
+    urlRecurso: [''],
     repeticiones: [5, [Validators.required, Validators.min(1)]],
     tipoAviso: ['notificacion' as TipoAviso, Validators.required],
     activo: [true],
@@ -45,13 +51,20 @@ export class AdminEjerciciosFormulario implements OnInit {
         }
         const ejercicio = this.ejercicios.catalogo().find((e) => e.id === String(this.idEjercicio));
         if (ejercicio) {
+          // En el campo se muestra la ruta corta (/uploads/...), no la URL del servidor.
+          const urlCorta = ejercicio.urlRecurso.startsWith(`${BACKEND_BASE}/`)
+            ? ejercicio.urlRecurso.slice(BACKEND_BASE.length)
+            : ejercicio.urlRecurso;
+          if (urlCorta.startsWith('/uploads/')) {
+            this.archivoActual.set(urlCorta.split('/').pop() ?? '');
+          }
           this.form.patchValue({
             nombre: ejercicio.nombre,
             descripcion: ejercicio.descripcion,
             duracionSegundos: ejercicio.duracionSegundos,
             categoria: ejercicio.categoria,
             tipoRecurso: ejercicio.tipoRecurso,
-            urlRecurso: ejercicio.urlRecurso,
+            urlRecurso: urlCorta,
             repeticiones: ejercicio.repeticiones > 0 ? ejercicio.repeticiones : 1,
             tipoAviso: ejercicio.tipoAviso,
             activo: ejercicio.activo,
@@ -63,17 +76,22 @@ export class AdminEjerciciosFormulario implements OnInit {
     }
   }
 
-  onArchivo(event: Event): void {
+  /**
+   * Sube el archivo elegido al backend de inmediato. La URL del servidor
+   * nunca se muestra: solo queda guardada internamente como /uploads/...
+   */
+  async onArchivo(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     this.errorArchivo.set('');
     this.nombreArchivo.set('');
+    this.recursoSubido.set('');
 
     if (!file) return;
 
-    const maxMb = 8;
+    const maxMb = 50;
     if (file.size > maxMb * 1024 * 1024) {
-      this.errorArchivo.set(`El archivo supera ${maxMb} MB. Usa un video más liviano o una URL.`);
+      this.errorArchivo.set(`El archivo supera ${maxMb} MB. Usa un video más liviano.`);
       input.value = '';
       return;
     }
@@ -87,21 +105,27 @@ export class AdminEjerciciosFormulario implements OnInit {
     }
 
     this.cargandoArchivo.set(true);
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = String(reader.result ?? '');
-      this.form.patchValue({
-        urlRecurso: dataUrl,
-        tipoRecurso: esVideo ? 'video' : 'image',
-      });
+    try {
+      const subida = await this.ejercicios.subirArchivo(file);
+      this.recursoSubido.set(subida.url);
       this.nombreArchivo.set(file.name);
+      this.archivoActual.set('');
+      this.form.patchValue({
+        tipoRecurso: subida.tipoRecurso,
+        // El campo URL queda vacío: el archivo subido es el recurso a guardar.
+        urlRecurso: '',
+      });
+    } catch (error) {
+      this.errorArchivo.set(mensajeError(error, 'No fue posible subir el archivo.'));
+    } finally {
       this.cargandoArchivo.set(false);
-    };
-    reader.onerror = () => {
-      this.errorArchivo.set('No se pudo leer el archivo.');
-      this.cargandoArchivo.set(false);
-    };
-    reader.readAsDataURL(file);
+    }
+  }
+
+  /** Si el admin escribe una URL a mano, esa manda sobre el archivo subido. */
+  alEscribirUrl(): void {
+    this.recursoSubido.set('');
+    this.nombreArchivo.set('');
   }
 
   async guardar(): Promise<void> {
@@ -113,22 +137,18 @@ export class AdminEjerciciosFormulario implements OnInit {
     const v = this.form.getRawValue();
     this.errorGuardar.set('');
 
-    // El recurso puede ser una ruta local del frontend (/videos/...), un enlace http/https
-    // o, en edición, un data URL (archivo subido).
+    // El recurso es el archivo subido o, si no hubo subida, la URL escrita.
     const esEnlace = (url: string) => /^https?:\/\//i.test(url);
-    const esRutaLocal = (url: string) => url.startsWith('/');
-    const url = v.urlRecurso.trim();
+    const esRutaLocal = (url: string) => url.startsWith('/videos/') || url.startsWith('/uploads/');
+    const url = this.recursoSubido() || v.urlRecurso.trim();
 
-    if (this.editando) {
-      if (!url.startsWith('data:') && !esEnlace(url) && !esRutaLocal(url)) {
-        this.errorGuardar.set(
-          'El recurso debe ser una ruta local (/videos/...), un enlace http/https o un archivo subido.',
-        );
-        return;
-      }
-    } else if (!esEnlace(url) && !esRutaLocal(url)) {
+    if (!url) {
+      this.errorGuardar.set('Sube un video o una imagen, o pega una URL.');
+      return;
+    }
+    if (!esEnlace(url) && !esRutaLocal(url)) {
       this.errorGuardar.set(
-        'El recurso debe ser una ruta local (/videos/...) o un enlace que empiece por http:// o https://.',
+        'El recurso debe ser una URL http/https, una ruta /videos/... o un archivo subido.',
       );
       return;
     }
@@ -142,7 +162,7 @@ export class AdminEjerciciosFormulario implements OnInit {
           name: v.nombre,
           description: v.descripcion,
           durationSeconds: v.duracionSegundos,
-          resourceUrl: v.urlRecurso,
+          resourceUrl: url,
           categoryId,
           isActive: v.activo,
         });
@@ -154,7 +174,7 @@ export class AdminEjerciciosFormulario implements OnInit {
           duracionSegundos: v.duracionSegundos,
           categoria: v.categoria,
           tipoRecurso: v.tipoRecurso,
-          urlRecurso: v.urlRecurso,
+          urlRecurso: url,
           repeticiones: v.repeticiones,
           tipoAviso: v.tipoAviso,
           activo: v.activo,

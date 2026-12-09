@@ -73,10 +73,16 @@ export class RutinasService {
   /**
    * Registra que el usuario realizó la rutina. El backend crea el
    * routine_log y, además, la entrada de auditoría.
+   * `resultado.completed` indica si el reproductor terminó todos los
+   * ejercicios por timer (true) o si el usuario omitió/finalizó antes (false).
    */
-  async ejecutar(id: number, durationSeconds: number): Promise<void> {
+  async ejecutar(
+    id: number,
+    durationSeconds: number,
+    resultado?: { completed?: boolean; completionPercentage?: number },
+  ): Promise<void> {
     await firstValueFrom(
-      this.http.post(`${this.url}/${id}/execute`, { durationSeconds }),
+      this.http.post(`${this.url}/${id}/execute`, { durationSeconds, ...resultado }),
     );
   }
 

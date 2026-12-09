@@ -18,6 +18,16 @@
     </label>
 
     <label class="filtro">
+      <span>Departamento</span>
+      <select [value]="departamento()" (change)="cambiarDepartamento($any($event.target).value)">
+        <option value="">Todos</option>
+        @for (d of departamentos(); track d) {
+          <option [value]="d">{{ d }}</option>
+        }
+      </select>
+    </label>
+
+    <label class="filtro">
       <span>Entidad</span>
       <select [value]="entidad()" (change)="cambiarEntidad($any($event.target).value)">
         <option value="">Todas</option>
@@ -68,10 +78,16 @@
                   <time [attr.datetime]="registro.createdAt">{{ formatearFecha(registro.createdAt) }}</time>
                 </td>
                 <td class="col-usuario">
-                  @if (registro.userId) {
-                    <span class="chip-usuario" [attr.aria-label]="'Usuario ' + registro.userId">
-                      #{{ registro.userId }}
+                  @if (registro.userName || registro.userId) {
+                    <span
+                      class="chip-usuario"
+                      [attr.aria-label]="'Usuario: ' + (registro.userName ?? 'Usuario #' + registro.userId)"
+                    >
+                      {{ registro.userName ?? 'Usuario #' + registro.userId }}
                     </span>
+                    @if (registro.userDepartment) {
+                      <small class="usuario-depto">{{ registro.userDepartment }}</small>
+                    }
                   } @else {
                     <span class="sin-dato" aria-label="Sin usuario">—</span>
                   }

@@ -7,6 +7,10 @@ import { environment } from '../../../environments/environment';
 export interface AuditEntry {
   id: number;
   userId: number | null;
+  /** Nombre del usuario ("Nombre Apellido"); reemplaza mostrar solo el id. */
+  userName: string | null;
+  /** Departamento del usuario, si se conoce. */
+  userDepartment: string | null;
   action: string;
   entity: string;
   description: string | null;
@@ -17,6 +21,8 @@ export interface AuditFilter {
   userId?: number;
   /** true = usuarios activos, false = usuarios inactivos. */
   userActive?: boolean;
+  /** Nombre del departamento (users.department) a filtrar. */
+  department?: string;
   entity?: string;
   action?: string;
   limit?: number;
@@ -36,6 +42,7 @@ export class AuditoriaService {
     const params: Record<string, string> = {};
     if (filtro.userId) params['userId'] = String(filtro.userId);
     if (filtro.userActive !== undefined) params['userActive'] = String(filtro.userActive);
+    if (filtro.department) params['department'] = filtro.department;
     if (filtro.entity) params['entity'] = filtro.entity;
     if (filtro.action) params['action'] = filtro.action;
     if (filtro.limit) params['limit'] = String(filtro.limit);

@@ -3,7 +3,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { Ejercicio, TipoAviso, TipoRecurso } from '../interfaces/ejercicio';
-import { normalizarUrlRecurso } from '../utils/recurso-local';
+import { BACKEND_BASE, normalizarUrlRecurso } from '../utils/recurso-local';
 
 export interface NuevoEjercicioInput {
   nombre: string;
@@ -79,6 +79,25 @@ export class EjerciciosService {
   }
 
   /**
+   * Sube un video/imagen al backend (POST /exercises/upload).
+   * Devuelve la ruta corta (`/uploads/...`) que se guarda en el ejercicio;
+   * el admin nunca tiene que escribir ni ver esa URL.
+   */
+  async subirArchivo(file: File): Promise<{ url: string; tipoRecurso: TipoRecurso }> {
+    const formData = new FormData();
+    formData.append('file', file);
+    const respuesta = await firstValueFrom(
+      this.http.post<{ url: string; tipoRecurso: TipoRecurso }>(`${this.url}/upload`, formData),
+    );
+    return respuesta;
+  }
+
+  /** Deja la URL lista para guardar en BD: /uploads/... o /videos/... (sin host). */
+  private aRutaRelativa(url: string): string {
+    return url.startsWith(`${BACKEND_BASE}/`) ? url.slice(BACKEND_BASE.length) : url;
+  }
+
+  /**
    * Crea el ejercicio en el backend. La categoría se busca por nombre y,
    * si todavía no existe, se crea.
    */
@@ -90,7 +109,7 @@ export class EjerciciosService {
         name: input.nombre.trim(),
         description: input.descripcion.trim(),
         durationSeconds: Math.max(1, Math.floor(input.duracionSegundos)),
-        resourceUrl: normalizarUrlRecurso(input.urlRecurso, input.nombre),
+        resourceUrl: this.aRutaRelativa(normalizarUrlRecurso(input.urlRecurso, input.nombre)),
         categoryId,
       }),
     );
@@ -128,9 +147,12 @@ export class EjerciciosService {
       isActive?: boolean;
     },
   ): Promise<Ejercicio> {
-    // Guardar siempre la ruta del front (/videos/...), no la del backend.
+    // Guardar siempre la ruta corta (/videos/... o /uploads/...), no la URL del servidor.
     if (datos.resourceUrl !== undefined) {
-      datos = { ...datos, resourceUrl: normalizarUrlRecurso(datos.resourceUrl, datos.name) };
+      datos = {
+        ...datos,
+        resourceUrl: this.aRutaRelativa(normalizarUrlRecurso(datos.resourceUrl, datos.name)),
+      };
     }
     const actualizado = await firstValueFrom(
       this.http.patch<EjercicioApi>(`${this.url}/${id}`, datos),

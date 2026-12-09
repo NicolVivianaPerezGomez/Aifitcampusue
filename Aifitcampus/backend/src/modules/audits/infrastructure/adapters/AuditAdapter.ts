@@ -13,9 +13,14 @@ export class AuditAdapter implements AuditPort {
   }
 
   private toDomain(model: AuditModel): Audit {
+    const nombreUsuario = model.user
+      ? [model.user.firstName, model.user.lastName].filter(Boolean).join(" ").trim()
+      : "";
     return {
       id: model.id,
       userId: model.user?.id ?? null,
+      userName: nombreUsuario || null,
+      userDepartment: model.user?.department ?? null,
       action: model.action,
       entity: model.entity,
       description: model.description,
@@ -23,7 +28,7 @@ export class AuditAdapter implements AuditPort {
     };
   }
 
-  async register(entry: Omit<Audit, "id" | "createdAt">): Promise<void> {
+  async register(entry: Omit<Audit, "id" | "createdAt" | "userName" | "userDepartment">): Promise<void> {
     await this.repo.insert({
       ...(entry.userId !== null ? { user: { id: entry.userId } } : {}),
       action: entry.action,
@@ -41,6 +46,8 @@ export class AuditAdapter implements AuditPort {
         status: filter.userActive ? ACCOUNT_STATUS.ACTIVE : ACCOUNT_STATUS.INACTIVE,
       });
     }
+    // ILIKE sin comodines = igualdad sin importar mayúsculas.
+    if (filter.department) qb.andWhere("u.department ILIKE :department", { department: filter.department });
     if (filter.entity) qb.andWhere("a.entity = :entity", { entity: filter.entity });
     if (filter.action) qb.andWhere("a.action = :action", { action: filter.action });
 

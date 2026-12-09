@@ -29,8 +29,15 @@ export class Inicio {
   private readonly pausasService = inject(PausasUsuarioService);
   private readonly router = inject(Router);
 
-  private readonly inicioEn = Date.now();
+  /** Reloj de la sesión: arranca cuando la rutina termina de cargar. */
+  private inicioEn: number | null = null;
+  private pausaInicioEn: number | null = null;
+  private pausaAcumuladaMs = 0;
   private finalizado = false;
+  /** Índices de ejercicios cuyo timer de la última serie llegó a cero. */
+  private readonly ejerciciosCompletados = new Set<number>();
+  /** Segundos de timer ya cumplidos, por segmento (índice:serie:fase). */
+  private readonly segmentosCompletados = new Map<string, number>();
 
   private readonly videoEl = viewChild<ElementRef<HTMLVideoElement>>('videoPlayer');
   private readonly mediaBox = viewChild<ElementRef<HTMLElement>>('mediaBox');
@@ -137,6 +144,12 @@ export class Inicio {
   togglePausa(): void {
     if (!this.hayRutina()) return;
     this.pausado.update((v) => !v);
+    if (this.pausado()) {
+      this.pausaInicioEn = Date.now();
+    } else if (this.pausaInicioEn !== null) {
+      this.pausaAcumuladaMs += Date.now() - this.pausaInicioEn;
+      this.pausaInicioEn = null;
+    }
   }
 
   toggleSonido(): void {
@@ -167,11 +180,24 @@ export class Inicio {
     const ultimo = this.total() - 1;
     if (ultimo < 0) return;
     if (this.indice() >= ultimo) {
-      void this.finalizarRutina();
+      // "Finalizar" a mano antes de que el timer del último ejercicio llegue
+      // a cero: la sesión no se completó, queda como omitida.
+      void this.finalizarRutina(false);
       return;
     }
+    this.avanzarEjercicio();
+  }
+
+  /** Avanza al siguiente ejercicio sin registrar la sesión. */
+  private avanzarEjercicio(): void {
     this.indice.update((i) => i + 1);
     this.resetPaso();
+  }
+
+  /** Omite la sesión en curso: se registra como omitida y va a Mis pausas. */
+  omitirSesion(): void {
+    if (!this.hayRutina()) return;
+    void this.finalizarRutina(false);
   }
 
   irA(paso: number): void {
@@ -188,10 +214,14 @@ export class Inicio {
     const paso = this.actual();
     if (!paso) return;
 
+    const claveSegmento = `${this.indice()}:${this.serieActual()}:${this.enDescanso() ? 'descanso' : 'ejercicio'}`;
+    this.segmentosCompletados.set(claveSegmento, this.segundosPaso());
+
     if (this.enDescanso()) {
       this.enDescanso.set(false);
       this.timerKey.update((k) => k + 1);
       this.pausado.set(false);
+      this.pausaInicioEn = null;
       return;
     }
 
@@ -200,16 +230,30 @@ export class Inicio {
       this.enDescanso.set((paso.descanso ?? 0) > 0);
       this.timerKey.update((k) => k + 1);
       this.pausado.set(false);
+      this.pausaInicioEn = null;
       return;
     }
 
-    this.siguienteEjercicio();
+    this.ejerciciosCompletados.add(this.indice());
+    if (this.indice() >= this.total() - 1) {
+      // Solo es "completada" si ningún ejercicio/serie se saltó en el camino.
+      void this.finalizarRutina(this.ejerciciosCompletados.size === this.total());
+      return;
+    }
+    this.avanzarEjercicio();
   }
 
   /** Carga la rutina activa (con sus ejercicios) desde el backend. */
   private async cargarRutina(): Promise<void> {
     try {
-      this.rutina.set(await this.rutinasService.obtenerRutinaActiva());
+      const rutina = await this.rutinasService.obtenerRutinaActiva();
+      this.rutina.set(rutina);
+      if (rutina) {
+        // El tiempo de sesión cuenta desde que la rutina está en pantalla.
+        this.inicioEn = Date.now();
+        this.pausaInicioEn = null;
+        this.pausaAcumuladaMs = 0;
+      }
     } catch {
       this.rutina.set(null);
     } finally {
@@ -218,30 +262,55 @@ export class Inicio {
   }
 
   /** Al terminar la secuencia: registra log/auditoría y va a Mis pausas. */
-  private async finalizarRutina(): Promise<void> {
+  private async finalizarRutina(completada: boolean): Promise<void> {
     if (this.finalizado) return;
     this.finalizado = true;
-    await this.registrarEjecucion();
+    await this.registrarEjecucion(completada);
     await this.pausasService.notificarRutinaCompletada();
     await this.router.navigateByUrl('/user/mis-pausas');
   }
 
   /** Envía la ejecución al backend para que quede en routine_logs y audits. */
-  private async registrarEjecucion(): Promise<void> {
+  private async registrarEjecucion(completada: boolean): Promise<void> {
     const rutina = this.rutina();
     if (!rutina) return;
-    const durationSeconds = Math.max(0, Math.round((Date.now() - this.inicioEn) / 1000));
+    const totalPlanificado = this.pasos().reduce(
+      (acc, paso) =>
+        acc + paso.duracionSegundos * paso.series + (paso.descanso ?? 0) * Math.max(0, paso.series - 1),
+      0,
+    );
+    const segundosCumplidos = [...this.segmentosCompletados.values()].reduce((a, b) => a + b, 0);
+    const completionPercentage = completada
+      ? 100
+      : totalPlanificado > 0
+        ? Math.min(99, Math.round((segundosCumplidos / totalPlanificado) * 100))
+        : 0;
     try {
-      await this.rutinasService.ejecutar(rutina.id, durationSeconds);
+      await this.rutinasService.ejecutar(rutina.id, this.segundosActivos(), {
+        completed: completada,
+        completionPercentage,
+      });
     } catch {
       // Si falla el registro, no se bloquea la navegación a Mis pausas.
     }
+  }
+
+  /** Segundos reales de sesión, sin contar el tiempo pausado. */
+  private segundosActivos(): number {
+    if (this.inicioEn === null) return 0;
+    const pausaAbierta = this.pausaInicioEn !== null ? Date.now() - this.pausaInicioEn : 0;
+    const ms = Date.now() - this.inicioEn - this.pausaAcumuladaMs - pausaAbierta;
+    return Math.max(0, Math.round(ms / 1000));
   }
 
   private resetPaso(): void {
     this.serieActual.set(1);
     this.enDescanso.set(false);
     this.pausado.set(false);
+    if (this.pausaInicioEn !== null) {
+      this.pausaAcumuladaMs += Date.now() - this.pausaInicioEn;
+      this.pausaInicioEn = null;
+    }
     this.vista360.set(false);
     this.timerKey.update((k) => k + 1);
   }

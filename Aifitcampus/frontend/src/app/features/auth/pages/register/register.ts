@@ -35,6 +35,7 @@ export class Register {
       ],
       clave: ['', [Validators.required, Validators.minLength(6)]],
       programa: ['', [Validators.required, Validators.min(1)]],
+      departamento: ['', [Validators.required, Validators.minLength(2)]],
     });
   }
 
@@ -68,6 +69,7 @@ export class Register {
         password: this.registerForm.get('clave')?.value,
         roleId: 2, // Rol "usuario" (no admin)
         programId: Number(this.registerForm.get('programa')?.value),
+        department: this.registerForm.get('departamento')?.value?.trim() || undefined,
       });
 
       // Redirigir al login con mensaje de éxito

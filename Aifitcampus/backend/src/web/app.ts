@@ -12,6 +12,7 @@ import statsRoutes from "../modules/statistics/infrastructure/routes/StatsRoutes
 import notificationRoutes from "../modules/notifications/infrastructure/routes/NotificationRoutes";
 
 import { errorHandler } from "../shared/middleware/error-handler.middleware";
+import { UPLOADS_DIR } from "../modules/exercises/infrastructure/middleware/exercise-upload";
 
 // EP03 (Áreas) no tiene módulo/rutas propias: el diagrama aprobado no tiene
 // tabla `areas`, así que se maneja como parte de `user` (ver /users/:id/department).
@@ -36,6 +37,8 @@ class App {
       })
     );
     this.app.use(express.json());
+    // Videos/imágenes subidos desde el panel de ejercicios
+    this.app.use("/uploads", express.static(UPLOADS_DIR));
   }
 
   private routes(): void {

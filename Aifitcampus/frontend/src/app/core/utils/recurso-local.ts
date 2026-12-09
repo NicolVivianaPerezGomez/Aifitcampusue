@@ -1,13 +1,21 @@
 ﻿/**
- * Los videos viven en el frontend (`public/videos/*.mp4`), no en el backend.
- * Angular los sirve en `/videos/<archivo>` (puerto 4200 en desarrollo).
+ * Archivos de demostración del frontend (`public/videos/*.mp4`), que Angular
+ * sirve en `/videos/<archivo>` (puerto 4200 en desarrollo).
  *
- * En la base de datos quedaron guardados como `http://localhost:4000/videos/...`
- * (puerto del backend, que no sirve archivos estáticos y responde 404), por eso
- * no se veía ningún video. Aquí se normaliza cualquier URL de ese tipo a la
- * ruta local del frontend, y si la URL viene vacía se busca el archivo local
+ * Los videos que el admin SUBE desde el panel viven en el backend
+ * (`backend/uploads/`) y se sirven en `http://localhost:4000/uploads/...`;
+ * en la BD se guardan como ruta corta `/uploads/<archivo>` y aquí se
+ * convierten a la URL completa del backend para poder reproducirlos.
+ *
+ * En la base de datos también quedaron videos viejos como
+ * `http://localhost:4000/videos/...` (puerto del backend): se normalizan a
+ * `/videos/...` del front. Si la URL viene vacía se busca el archivo local
  * por el nombre del ejercicio.
  */
+import { environment } from '../../../environments/environment';
+
+/** Origen del backend (apiUrl sin el `/api` final), para servir /uploads. */
+export const BACKEND_BASE = environment.apiUrl.replace(/\/api\/?$/, '');
 
 /** Archivos reales de `public/videos/` (clave: nombre en minúsculas). */
 const ARCHIVO_LOCAL = new Map<string, string>([
@@ -55,8 +63,9 @@ export function videoLocalPorNombre(nombre: string | null | undefined): string {
 }
 
 /**
- * Convierte la URL guardada en el backend a la ruta que sirve el frontend.
+ * Convierte la URL guardada en el backend a la ruta que sirve el navegador.
  *
+ * - `/uploads/x.mp4` (subido por el admin)     -> `http://localhost:4000/uploads/x.mp4`
  * - `http://localhost:4000/videos/caminata.mp4` -> `/videos/caminata.mp4`
  * - `videos/caminata.mp4`                      -> `/videos/caminata.mp4`
  * - `/videos/caminata.mp4`                     -> `/videos/caminata.mp4`
@@ -69,25 +78,29 @@ export function normalizarUrlRecurso(
 ): string {
   const limpia = (url ?? '').trim();
 
-  if (limpia && !/^(data|blob):/i.test(limpia)) {
-    const esLocalhost = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//i.test(limpia);
-    const matchVideos = limpia.match(/(?:^|\/)videos\/([^/?#]+)/i);
+  if (!limpia) return videoLocalPorNombre(nombre);
+  if (/^(data|blob):/i.test(limpia)) return limpia;
 
-    if (matchVideos) {
-      const archivo = nombreCanonico(matchVideos[1]);
-      // Rutas locales siempre al front; absolutos solo si son de localhost
-      // (ej. datos viejos) o si el archivo existe en public/videos.
-      if (!limpia.startsWith('http') || esLocalhost || ARCHIVO_LOCAL.has(archivo.toLowerCase())) {
-        return `/videos/${archivo}`;
-      }
-    }
-
-    if (/^videos\//i.test(limpia)) {
-      return `/${limpia}`;
-    }
-
-    return limpia;
+  const matchUploads = limpia.match(/(?:^|\/)uploads\/([^/?#]+)/i);
+  if (matchUploads) {
+    return `${BACKEND_BASE}/uploads/${matchUploads[1]}`;
   }
 
-  return videoLocalPorNombre(nombre);
+  const esLocalhost = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//i.test(limpia);
+  const matchVideos = limpia.match(/(?:^|\/)videos\/([^/?#]+)/i);
+
+  if (matchVideos) {
+    const archivo = nombreCanonico(matchVideos[1]);
+    // Rutas locales siempre al front; absolutos solo si son de localhost
+    // (ej. datos viejos) o si el archivo existe en public/videos.
+    if (!limpia.startsWith('http') || esLocalhost || ARCHIVO_LOCAL.has(archivo.toLowerCase())) {
+      return `/videos/${archivo}`;
+    }
+  }
+
+  if (/^videos\//i.test(limpia)) {
+    return `/${limpia}`;
+  }
+
+  return limpia;
 }

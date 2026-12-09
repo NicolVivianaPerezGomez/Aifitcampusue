@@ -226,14 +226,14 @@ img {
 /* Tamaño normal de la imagen con el menú abierto */
 .logo-container img {
   padding-top: 12px;
-  width: clamp(3.5rem, 6vw, 5rem);
+  width: clamp(5rem, 9vw, 8rem);
   height: auto;
   transition: width 0.3s ease; /* Para que la transición al colapsar sea suave */
 }
 
-/* Tamaño más grande cuando el menú está colapsado */
+/* Tamaño cuando el menú está colapsado */
 .logo-container img.collapsed-logo {
-  width: clamp(33px, 2vw, 45px);
+  width: clamp(40px, 2.6vw, 54px);
 }
 
 /*animación del sidebar*/

@@ -82,3 +82,6 @@ reports/
 
 # Local config
 config/local.*
+
+# Videos e imágenes subidos desde el panel de ejercicios
+uploads/

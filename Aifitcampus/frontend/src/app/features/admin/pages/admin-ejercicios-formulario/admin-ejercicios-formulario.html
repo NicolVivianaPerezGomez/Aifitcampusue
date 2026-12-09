@@ -97,21 +97,25 @@
             (change)="onArchivo($event)"
           />
           @if (cargandoArchivo()) {
-            <p class="nota">Leyendo archivo…</p>
+            <p class="nota">Subiendo archivo…</p>
           }
           @if (nombreArchivo()) {
             <p class="nota">Archivo listo: {{ nombreArchivo() }}</p>
+          }
+          @if (archivoActual() && !nombreArchivo()) {
+            <p class="nota">Archivo actual: {{ archivoActual() }} — sube uno nuevo para reemplazarlo</p>
           }
           @if (errorArchivo()) {
             <p class="nota" style="color: var(--color-secondary)">{{ errorArchivo() }}</p>
           }
 
-          <label for="url-recurso">O pegar URL del recurso</label>
+          <label for="url-recurso">O pegar URL del recurso (opcional)</label>
           <input
             id="url-recurso"
             type="text"
             formControlName="urlRecurso"
-            placeholder="https://… o se completa al subir un archivo"
+            placeholder="https://… (solo si no subes un archivo)"
+            (input)="alEscribirUrl()"
           />
 
           <label for="tipo-aviso">Tipo de aviso</label>
@@ -129,8 +133,8 @@
           </label>
 
           <p class="nota">
-            El video o imagen que indiques aquí es el que verá el usuario. No se usan recursos
-            de demostración.
+            Al subir un archivo, queda guardado en el servidor y es el que verá el usuario.
+            No necesitas escribir ninguna URL.
           </p>
         </section>
       </section>
