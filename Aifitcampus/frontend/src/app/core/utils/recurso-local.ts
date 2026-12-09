@@ -1,0 +1,93 @@
+﻿/**
+ * Los videos viven en el frontend (`public/videos/*.mp4`), no en el backend.
+ * Angular los sirve en `/videos/<archivo>` (puerto 4200 en desarrollo).
+ *
+ * En la base de datos quedaron guardados como `http://localhost:4000/videos/...`
+ * (puerto del backend, que no sirve archivos estáticos y responde 404), por eso
+ * no se veía ningún video. Aquí se normaliza cualquier URL de ese tipo a la
+ * ruta local del frontend, y si la URL viene vacía se busca el archivo local
+ * por el nombre del ejercicio.
+ */
+
+/** Archivos reales de `public/videos/` (clave: nombre en minúsculas). */
+const ARCHIVO_LOCAL = new Map<string, string>([
+  ['caminata.mp4', 'caminata.mp4'],
+  ['cuello.mp4', 'Cuello.mp4'],
+  ['estiramiento.mp4', 'estiramiento.mp4'],
+  ['extensionbrazo.mp4', 'extensionbrazo.mp4'],
+  ['ocular.mp4', 'ocular.mp4'],
+  ['tronco.mp4', 'tronco.mp4'],
+]);
+
+const EXTENSIONES_IMAGEN = /\.(png|jpe?g|gif|webp|svg)(\?.*)?$/i;
+
+export function esUrlImagen(url: string | null | undefined): boolean {
+  return !!url && EXTENSIONES_IMAGEN.test(url);
+}
+
+function nombreCanonico(archivo: string): string {
+  let limpio = archivo;
+  try {
+    limpio = decodeURIComponent(archivo);
+  } catch {
+    // Si no se puede decodificar, se usa tal cual.
+  }
+  return ARCHIVO_LOCAL.get(limpio.toLowerCase()) ?? limpio;
+}
+
+/** Busca el video local por nombre del ejercicio (sin importar acentos/mayúsculas). */
+export function videoLocalPorNombre(nombre: string | null | undefined): string {
+  const n = (nombre ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+  // El orden importa: "Estiramiento de cuello" y "…de ojos" deben ganarle al genérico.
+  if (n.includes('caminata')) return '/videos/caminata.mp4';
+  if (n.includes('cuello')) return '/videos/Cuello.mp4';
+  if (n.includes('ocular') || n.includes('ojos')) return '/videos/ocular.mp4';
+  if (n.includes('tronco')) return '/videos/tronco.mp4';
+  if (n.includes('extensionbrazo') || (n.includes('extension') && n.includes('brazo'))) {
+    return '/videos/extensionbrazo.mp4';
+  }
+  if (n.includes('estiramiento')) return '/videos/estiramiento.mp4';
+  return '';
+}
+
+/**
+ * Convierte la URL guardada en el backend a la ruta que sirve el frontend.
+ *
+ * - `http://localhost:4000/videos/caminata.mp4` -> `/videos/caminata.mp4`
+ * - `videos/caminata.mp4`                      -> `/videos/caminata.mp4`
+ * - `/videos/caminata.mp4`                     -> `/videos/caminata.mp4`
+ * - Enlaces externos (http/https) y `data:`/`blob:` se respetan tal cual.
+ * - Si viene vacía, se busca el archivo local por el nombre del ejercicio.
+ */
+export function normalizarUrlRecurso(
+  url: string | null | undefined,
+  nombre?: string | null,
+): string {
+  const limpia = (url ?? '').trim();
+
+  if (limpia && !/^(data|blob):/i.test(limpia)) {
+    const esLocalhost = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//i.test(limpia);
+    const matchVideos = limpia.match(/(?:^|\/)videos\/([^/?#]+)/i);
+
+    if (matchVideos) {
+      const archivo = nombreCanonico(matchVideos[1]);
+      // Rutas locales siempre al front; absolutos solo si son de localhost
+      // (ej. datos viejos) o si el archivo existe en public/videos.
+      if (!limpia.startsWith('http') || esLocalhost || ARCHIVO_LOCAL.has(archivo.toLowerCase())) {
+        return `/videos/${archivo}`;
+      }
+    }
+
+    if (/^videos\//i.test(limpia)) {
+      return `/${limpia}`;
+    }
+
+    return limpia;
+  }
+
+  return videoLocalPorNombre(nombre);
+}
