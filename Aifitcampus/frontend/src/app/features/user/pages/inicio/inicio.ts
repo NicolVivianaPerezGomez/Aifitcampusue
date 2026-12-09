@@ -106,7 +106,15 @@ export class Inicio {
       if (this.pausado()) {
         video.pause();
       } else {
-        void video.play().catch(() => undefined);
+        // Si el navegador bloquea el autoplay con sonido, se reproduce
+        // silenciado para que el video siempre se vea.
+        void video.play().catch(() => {
+          if (!video.muted) {
+            video.muted = true;
+            this.sonidoActivo.set(false);
+            void video.play().catch(() => undefined);
+          }
+        });
       }
     });
 

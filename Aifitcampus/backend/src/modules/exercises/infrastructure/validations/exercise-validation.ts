@@ -1,11 +1,17 @@
 import Joi from "joi";
 import { Request, Response, NextFunction } from "express";
 
-// resourceUrl: enlace del video (http/https)
-const videoUrl = Joi.string().uri({ scheme: ["http", "https"] }).max(2000).messages({
-  "string.uri": "resourceUrl debe ser un enlace válido (http o https) al video",
-  "string.uriCustomScheme": "resourceUrl debe ser un enlace válido (http o https) al video",
-});
+// resourceUrl: enlace del video (http/https) o ruta local del frontend
+// (/videos/...). Los archivos .mp4 viven en frontend/public/videos y el
+// navegador los descarga desde el origen del front, no desde este backend.
+const videoUrl = Joi.alternatives()
+  .try(
+    Joi.string().uri({ scheme: ["http", "https"] }).max(2000),
+    Joi.string().pattern(/^\/videos\/[^\s?#]+$/).max(2000),
+  )
+  .messages({
+    "alternatives.match": "resourceUrl debe ser un enlace válido (http o https) al video o una ruta local (/videos/...)",
+  });
 
 const createExerciseSchema = Joi.object({
   name: Joi.string().min(3).max(150).required(),

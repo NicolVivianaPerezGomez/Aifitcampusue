@@ -6,8 +6,8 @@ export type ReturnEnvironmentVars = {
     DB_HOST: string;
     DB_PORT: number;
     DB_USER: string;
-    DB_PASSWORD: string;
     DB_NAME: string;
+    DB_PASSWORD: string;
     JWT_SECRET: string;
     JWT_EXPIRES_IN: string;
     ALLOWED_EMAIL_DOMAIN: string;
@@ -31,7 +31,7 @@ function validateEnvVars(vars: NodeJS.ProcessEnv): ValidationEnvironmentVars {
         DB_HOST: joi.string().required(),
         DB_PORT: joi.number().default(5432),
         DB_USER: joi.string().required(),
-        DB_PASSWORD: joi.string().allow("").optional(),
+        DB_PASSWORD: joi.string().allow("").required(),
         DB_NAME: joi.string().required(),
         JWT_SECRET: joi.string().required(),
         JWT_EXPIRES_IN: joi.string().default("8h"),
@@ -57,7 +57,7 @@ const loadEnvVars = (): ReturnEnvironmentVars => {
         DB_HOST: value.DB_HOST,
         DB_PORT: value.DB_PORT,
         DB_USER: value.DB_USER,
-        DB_PASSWORD: value.DB_PASSWORD,
+        DB_PASSWORD: value.DB_PASSWORD ?? "",
         DB_NAME: value.DB_NAME,
         JWT_SECRET: value.JWT_SECRET,
         JWT_EXPIRES_IN: value.JWT_EXPIRES_IN,

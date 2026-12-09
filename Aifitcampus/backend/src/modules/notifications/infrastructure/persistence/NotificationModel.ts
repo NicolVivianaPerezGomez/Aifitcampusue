@@ -29,9 +29,8 @@ export class NotificationModel {
   @Column({
     type: "time",
     name: "notification_time",
-    nullable: true,
   })
-  notificationTime!: string | null;
+  notificationTime!: string;
 
   @Column({
     type: "boolean",
@@ -59,4 +58,11 @@ export class NotificationModel {
     name: "notification_date",
   })
   notificationDate!: string;
+
+  @Column({
+    type: "varchar",
+    name: "notification_scope",
+    default: "GENERAL",
+  })
+  notificationScope!: "GENERAL" | "DEPARTMENT" | "INDIVIDUAL";
 }

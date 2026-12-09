@@ -1,4 +1,5 @@
 import { EjercicioDeRutina } from '../services/rutinas.service';
+import { esUrlImagen, normalizarUrlRecurso } from '../utils/recurso-local';
 
 /** Un ejercicio de la rutina ya preparado para mostrarse o reproducirse. */
 export interface PasoRutina {
@@ -15,13 +16,13 @@ export interface PasoRutina {
   urlRecurso: string | null;
 }
 
-const EXTENSIONES_IMAGEN = /\.(png|jpe?g|gif|webp|svg)(\?.*)?$/i;
-
 /** Convierte un ejercicio de la rutina al modelo que usan las vistas del usuario. */
 export function prepararPaso(item: EjercicioDeRutina): PasoRutina {
   const ejercicio = item.exercise;
-  const url = ejercicio?.resourceUrl ?? '';
-  const esImagen = ejercicio?.resourceType === 'image' || EXTENSIONES_IMAGEN.test(url);
+  // Los videos están en el front (public/videos): se normaliza la URL del
+  // backend (ej. http://localhost:4000/videos/...) a /videos/... para renderizarlos.
+  const url = normalizarUrlRecurso(ejercicio?.resourceUrl, ejercicio?.name);
+  const esImagen = ejercicio?.resourceType === 'image' || esUrlImagen(url);
 
   return {
     clave: `${item.exerciseId}-${item.orderIndex}`,

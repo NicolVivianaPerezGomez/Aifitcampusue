@@ -3,6 +3,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { Ejercicio, TipoAviso, TipoRecurso } from '../interfaces/ejercicio';
+import { normalizarUrlRecurso } from '../utils/recurso-local';
 
 export interface NuevoEjercicioInput {
   nombre: string;
@@ -89,7 +90,7 @@ export class EjerciciosService {
         name: input.nombre.trim(),
         description: input.descripcion.trim(),
         durationSeconds: Math.max(1, Math.floor(input.duracionSegundos)),
-        resourceUrl: input.urlRecurso.trim(),
+        resourceUrl: normalizarUrlRecurso(input.urlRecurso, input.nombre),
         categoryId,
       }),
     );
@@ -127,6 +128,10 @@ export class EjerciciosService {
       isActive?: boolean;
     },
   ): Promise<Ejercicio> {
+    // Guardar siempre la ruta del front (/videos/...), no la del backend.
+    if (datos.resourceUrl !== undefined) {
+      datos = { ...datos, resourceUrl: normalizarUrlRecurso(datos.resourceUrl, datos.name) };
+    }
     const actualizado = await firstValueFrom(
       this.http.patch<EjercicioApi>(`${this.url}/${id}`, datos),
     );
@@ -159,8 +164,10 @@ export class EjerciciosService {
    * No se inventan valores: solo se usan los datos que existen en la base de datos.
    */
   private convertir(api: EjercicioApi): Ejercicio {
-    const url = api.resourceUrl ?? '';
-    const esImagen = EXTENSIONES_IMAGEN.test(url);
+    // La BD puede traer http://localhost:4000/videos/... (404 en el back):
+    // se convierte a /videos/... que es lo que sirve este frontend.
+    const url = normalizarUrlRecurso(api.resourceUrl, api.name);
+    const esImagen = api.resourceType === 'image' || EXTENSIONES_IMAGEN.test(url);
     return {
       id: String(api.id),
       nombre: api.name,
