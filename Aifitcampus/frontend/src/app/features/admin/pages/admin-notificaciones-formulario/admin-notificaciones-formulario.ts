@@ -78,9 +78,9 @@ export class AdminNotificacionesFormulario
   // recibir la notificación.
   usuarios: UsuarioAdmin[] = [];
 
-  // IDs de los usuarios seleccionados
-  // para recibir la notificación.
-  usuariosSeleccionados: number[] = [];
+  // La notificación se envía a todos o a los departamentos seleccionados.
+  modoDestinatarios: 'todos' | 'departamentos' = 'todos';
+  departamentosSeleccionados: string[] = [];
 
 
   // Estado del interruptor "Notificación activa".
@@ -132,13 +132,6 @@ export class AdminNotificacionesFormulario
       // Cargamos la información
       // de la notificación.
       await this.cargarNotificacion();
-    } else {
-
-      // Al crear, por defecto se envía a todos
-      // los usuarios activos. El admin puede
-      // desmarcar los que no deban recibirla.
-      this.usuariosSeleccionados =
-        this.usuarios.map((usuario) => usuario.id);
     }
   }
 
@@ -510,37 +503,44 @@ export class AdminNotificacionesFormulario
 
 
   // ==========================================
-  // SELECCIONAR USUARIOS
+  // SELECCIONAR DESTINATARIOS
   // ==========================================
 
-  seleccionarTodos(event: Event): void {
-    const checkbox = event.target as HTMLInputElement;
+  departamentosDisponibles(): string[] {
+    const departamentos = this.usuarios
+      .map((usuario) => usuario.department?.trim())
+      .filter((department): department is string => Boolean(department));
 
-    if (checkbox.checked) {
-      // Selecciona todos los usuarios activos.
-      this.usuariosSeleccionados = this.usuarios.map(u => u.id);
+    return [...new Set(departamentos)].sort((a, b) => a.localeCompare(b, 'es'));
+  }
+
+  cantidadUsuarios(department: string): number {
+    return this.usuarios.filter((usuario) => usuario.department?.trim() === department).length;
+  }
+
+  alternarDepartamento(department: string): void {
+    const index = this.departamentosSeleccionados.indexOf(department);
+
+    if (index >= 0) {
+      this.departamentosSeleccionados.splice(index, 1);
     } else {
-      // Deselecciona todos.
-      this.usuariosSeleccionados = [];
+      this.departamentosSeleccionados.push(department);
     }
 
-    // Actualiza la vista.
     this.changeDetectorRef.detectChanges();
   }
 
-  alternarUsuario(userId: number): void {
-    const index = this.usuariosSeleccionados.indexOf(userId);
-
-    if (index >= 0) {
-      // Si ya está seleccionado, lo quitamos.
-      this.usuariosSeleccionados.splice(index, 1);
-    } else {
-      // Si no está seleccionado, lo agregamos.
-      this.usuariosSeleccionados.push(userId);
+  private obtenerIdsDestinatarios(): number[] {
+    if (this.modoDestinatarios === 'todos') {
+      // El backend interpreta una lista vacía como una notificación global.
+      return [];
     }
 
-    // Actualiza la vista.
-    this.changeDetectorRef.detectChanges();
+    return this.usuarios
+      .filter((usuario) =>
+        this.departamentosSeleccionados.includes(usuario.department?.trim() ?? '')
+      )
+      .map((usuario) => usuario.id);
   }
 
   // ==========================================
@@ -548,6 +548,15 @@ export class AdminNotificacionesFormulario
   // ==========================================
 
   async guardar(): Promise<void> {
+
+    if (
+      !this.idNotificacion &&
+      this.modoDestinatarios === 'departamentos' &&
+      this.departamentosSeleccionados.length === 0
+    ) {
+      alert('Selecciona al menos un departamento o elige todos los usuarios.');
+      return;
+    }
 
 
     // ======================================
@@ -755,7 +764,7 @@ export class AdminNotificacionesFormulario
       resultado =
         await this.notificacionesService.crear(
           datos,
-          this.usuariosSeleccionados
+          this.obtenerIdsDestinatarios()
         );
 
 

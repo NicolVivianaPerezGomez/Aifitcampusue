@@ -160,7 +160,7 @@ h1 {
 
 .etiqueta-inactivo {
   background: var(--color-surface-muted) !important;
-  color: var(--color-muted) !important;
+  color: var(--color-gray-text) !important;
 }
 
 .tarjeta-cuerpo h2 {

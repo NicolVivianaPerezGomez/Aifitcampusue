@@ -29,7 +29,7 @@
 }
 
 .subtitulo {
-  color: var(--color-muted);
+  color: var(--color-gray-text);
   font-size: 0.9rem;
   line-height: 1.6;
   margin: 0.55rem 0 0;
@@ -160,7 +160,7 @@
 .tabla th {
   background: var(--color-graysupport);
   border-bottom: 1px solid var(--color-gray-border);
-  color: var(--color-muted);
+  color: var(--color-gray-text);
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -219,7 +219,7 @@
 }
 
 .sin-dato {
-  color: var(--color-lightgray);
+  color: var(--color-gray-text);
 }
 
 .col-entidad {
