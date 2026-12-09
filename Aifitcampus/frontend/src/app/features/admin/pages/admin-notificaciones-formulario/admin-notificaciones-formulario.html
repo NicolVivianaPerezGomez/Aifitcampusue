@@ -356,40 +356,56 @@
           </label>
 
           <!-- destinatarios -->
-          <p class="etiqueta">
-            Destinatarios
-          </p>
+          <p class="etiqueta">Destinatarios</p>
 
-          <section class="destinatarios">
+          @if (idNotificacion) {
+            <p class="ayuda">
+              Los destinatarios se configuran al crear la notificación. Puedes actualizar aquí
+              su programación y contenido.
+            </p>
+          } @else {
+            <section class="destinatarios">
+              <label class="destinatario-opcion">
+                <input
+                  type="radio"
+                  name="modoDestinatarios"
+                  [checked]="modoDestinatarios === 'todos'"
+                  (change)="modoDestinatarios = 'todos'"
+                />
+                <span>Todos los usuarios activos</span>
+              </label>
 
-            <label class="todos">
-              <input
-                type="checkbox"
-                [checked]="usuariosSeleccionados.length === usuarios.length"
-                (change)="seleccionarTodos($event)"
-              />
-              <span>
-                Seleccionar todos los usuarios activos
-              </span>
-            </label>
+              <label class="destinatario-opcion">
+                <input
+                  type="radio"
+                  name="modoDestinatarios"
+                  [checked]="modoDestinatarios === 'departamentos'"
+                  (change)="modoDestinatarios = 'departamentos'"
+                />
+                <span>Seleccionar departamentos</span>
+              </label>
 
-            <div class="lista-usuarios">
-              @for (usuario of usuarios; track usuario.id) {
-                <label class="usuario">
-                  <input
-                    type="checkbox"
-                    [checked]="usuariosSeleccionados.includes(usuario.id)"
-                    (change)="alternarUsuario(usuario.id)"
-                  />
-                  <span>
-                    {{ usuario.firstName }} {{ usuario.lastName }}
-                    ({{ usuario.email }})
-                  </span>
-                </label>
+              @if (modoDestinatarios === 'departamentos') {
+                <p class="ayuda">El aviso llegará a los usuarios activos de los departamentos seleccionados.</p>
+
+                <div class="lista-departamentos">
+                  @for (department of departamentosDisponibles(); track department) {
+                    <label class="departamento">
+                      <input
+                        type="checkbox"
+                        [checked]="departamentosSeleccionados.includes(department)"
+                        (change)="alternarDepartamento(department)"
+                      />
+                      <span>{{ department }}</span>
+                      <small>{{ cantidadUsuarios(department) }} usuarios</small>
+                    </label>
+                  } @empty {
+                    <p class="ayuda">No hay departamentos asignados a usuarios activos.</p>
+                  }
+                </div>
               }
-            </div>
-
-          </section>
+            </section>
+          }
 
         </section>
 

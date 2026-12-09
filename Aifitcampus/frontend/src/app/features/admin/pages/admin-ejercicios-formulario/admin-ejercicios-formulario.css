@@ -160,7 +160,7 @@ input,select,textarea {
   border: 1px solid var(--color-gray-border);
   color: var(--color-primary);
 }
-@media (max-width: 760px) {
+@media (max-width: 820px) {
   .fondo-modal {
     align-items: flex-start;
     overflow-y: auto;
