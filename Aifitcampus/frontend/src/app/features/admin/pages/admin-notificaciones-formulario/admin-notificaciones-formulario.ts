@@ -7,6 +7,7 @@ import {
 
 import {
   ActivatedRoute,
+  Router,
   RouterLink
 } from '@angular/router';
 
@@ -27,6 +28,7 @@ import {
   UsuarioAdmin,
   ESTADO_ACTIVO
 } from '../../../../core/services/usuarios.service';
+import { mensajeError } from '../../../../core/services/api-error';
 
 
 @Component({
@@ -63,6 +65,8 @@ export class AdminNotificacionesFormulario
   private readonly route =
     inject(ActivatedRoute);
 
+  private readonly router = inject(Router);
+
 
   // Le permite a Angular actualizar la vista
   // después de cargar información.
@@ -81,6 +85,9 @@ export class AdminNotificacionesFormulario
   // La notificación se envía a todos o a los departamentos seleccionados.
   modoDestinatarios: 'todos' | 'departamentos' = 'todos';
   departamentosSeleccionados: string[] = [];
+
+  errorGuardado = '';
+  guardando = false;
 
 
   // Estado del interruptor "Notificación activa".
@@ -530,17 +537,8 @@ export class AdminNotificacionesFormulario
     this.changeDetectorRef.detectChanges();
   }
 
-  private obtenerIdsDestinatarios(): number[] {
-    if (this.modoDestinatarios === 'todos') {
-      // El backend interpreta una lista vacía como una notificación global.
-      return [];
-    }
-
-    return this.usuarios
-      .filter((usuario) =>
-        this.departamentosSeleccionados.includes(usuario.department?.trim() ?? '')
-      )
-      .map((usuario) => usuario.id);
+  cerrarFormulario(): void {
+    void this.router.navigateByUrl('/admin/adminNotificaciones');
   }
 
   // ==========================================
@@ -549,12 +547,15 @@ export class AdminNotificacionesFormulario
 
   async guardar(): Promise<void> {
 
+    if (this.guardando) return;
+    this.errorGuardado = '';
+
     if (
       !this.idNotificacion &&
       this.modoDestinatarios === 'departamentos' &&
       this.departamentosSeleccionados.length === 0
     ) {
-      alert('Selecciona al menos un departamento o elige todos los usuarios.');
+      this.errorGuardado = 'Selecciona al menos un departamento o elige todos los usuarios.';
       return;
     }
 
@@ -720,67 +721,39 @@ export class AdminNotificacionesFormulario
 
 
 
-    let resultado;
-
-
-
     // ======================================
     // EDITAR
     // ======================================
 
-    if (this.idNotificacion) {
-
-
-      resultado =
-        await this.notificacionesService.actualizar(
+    this.guardando = true;
+    try {
+      if (this.idNotificacion) {
+        const resultado = await this.notificacionesService.actualizar(
           this.idNotificacion,
           datos
         );
 
-
-      if (resultado) {
-
-        alert(
-          'Notificación actualizada correctamente.'
-        );
-
-
+        if (!resultado) {
+          this.errorGuardado = 'No se pudo actualizar la notificación.';
+          return;
+        }
       } else {
-
-        alert(
-          'No se pudo actualizar la notificación.'
-        );
+        const departamentos = this.modoDestinatarios === 'departamentos'
+          ? this.departamentosSeleccionados
+          : [];
+        await this.notificacionesService.crear(datos, departamentos);
       }
 
-
-
-    } else {
-
-
-      // ======================================
-      // CREAR
-      // ======================================
-
-      resultado =
-        await this.notificacionesService.crear(
-          datos,
-          this.obtenerIdsDestinatarios()
-        );
-
-
-      if (resultado) {
-
-        alert(
-          'Notificación creada correctamente.'
-        );
-
-
-      } else {
-
-        alert(
-          'No se pudo crear la notificación.'
-        );
-      }
+      await this.router.navigateByUrl('/admin/adminNotificaciones');
+    } catch (error) {
+      this.errorGuardado = mensajeError(
+        error,
+        this.idNotificacion
+          ? 'No se pudo actualizar la notificación.'
+          : 'No se pudo crear la notificación.'
+      );
+    } finally {
+      this.guardando = false;
     }
   }
 }

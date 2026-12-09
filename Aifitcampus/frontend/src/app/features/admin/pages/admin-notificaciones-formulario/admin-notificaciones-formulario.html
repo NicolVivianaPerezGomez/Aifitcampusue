@@ -1,6 +1,6 @@
 <!-- formulario para crear o editar una notificación. -->
 
-<section class="fondo-modal">
+<section class="fondo-modal" (click)="$event.target === $event.currentTarget && cerrarFormulario()">
 
   <section
     class="modal"
@@ -69,6 +69,10 @@
     <!-- formulario -->
 
     <form (ngSubmit)="guardar()">
+
+      @if (errorGuardado) {
+        <p class="error-guardado" role="alert">{{ errorGuardado }}</p>
+      }
 
       <section class="contenido-formulario">
 
@@ -430,9 +434,12 @@
         <button
           type="submit"
           class="boton-principal"
+          [disabled]="guardando"
         >
 
-          @if (idNotificacion) {
+          @if (guardando) {
+            Guardando…
+          } @else if (idNotificacion) {
 
             Actualizar notificación
 

@@ -155,7 +155,10 @@ export class NotificacionesService {
 }
 
   /** Crea una notificación (admin). */
-  async crear(input: NotificacionInput, userIds: number[] = []): Promise<NotificacionApi | null> {
+  async crear(
+    input: NotificacionInput,
+    departments: string[] = [],
+  ): Promise<NotificacionApi> {
 
   const cuerpo = {
     name: input.name,
@@ -166,7 +169,8 @@ export class NotificacionesService {
     reminderMinutes: input.reminderMinutes,
     isActive: input.isActive,
     days: input.days,
-    userIds: userIds,
+    notificationScope: departments.length > 0 ? 'DEPARTMENT' : 'GENERAL',
+    departments,
   };
 
   console.log(
@@ -204,7 +208,7 @@ export class NotificacionesService {
       error
     );
 
-    return null;
+    throw error;
   }
 }
 
