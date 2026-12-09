@@ -10,6 +10,7 @@ import routineRoutes from "../modules/routines/infrastructure/routes/RoutineRout
 import auditRoutes from "../modules/audits/infrastructure/routes/AuditRoutes";
 import statsRoutes from "../modules/statistics/infrastructure/routes/StatsRoutes";
 import notificationRoutes from "../modules/notifications/infrastructure/routes/NotificationRoutes";
+import sentimentRoutes from "../modules/sentiment/infrastructure/routes/SentimentRoutes";
 
 import { errorHandler } from "../shared/middleware/error-handler.middleware";
 import { UPLOADS_DIR } from "../modules/exercises/infrastructure/middleware/exercise-upload";
@@ -50,6 +51,7 @@ class App {
     this.app.use("/api", auditRoutes); // Auditoría
     this.app.use("/api", statsRoutes); // Estadísticas avanzadas
     this.app.use("/api/notifications", notificationRoutes); // Notificaciones
+    this.app.use("/api", sentimentRoutes); // Análisis de sentimiento (Gemini)
   }
 
   getApp() {

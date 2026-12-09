@@ -29,6 +29,14 @@
 
 ---
 
+# Análisis de sentimiento → pausa activa
+
+La pantalla `/user/sesion` analiza el ánimo del colaborador con **Gemini** (vía backend) y redirige a la pausa recomendada.
+
+Guía completa (carpetas, archivos y lógica): [`docs/ANALISIS-SENTIMIENTO-GEMINI.md`](../docs/ANALISIS-SENTIMIENTO-GEMINI.md).
+
+---
+
 # 1. Introducción
 
 Este documento define los estándares de organización, desarrollo y diseño utilizados en el proyecto Angular.

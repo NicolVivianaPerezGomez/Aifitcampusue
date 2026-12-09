@@ -11,6 +11,10 @@ import { Router } from '@angular/router';
 import { formatearDuracion } from '../../../../core/interfaces/ejercicio';
 import { PasoRutina, prepararPaso } from '../../../../core/interfaces/paso-rutina';
 import { PausasUsuarioService } from '../../../../core/services/pausas-usuario.service';
+import {
+  ContextoPausaRecomendada,
+  RecomendacionPausaService,
+} from '../../../../core/services/recomendacion-pausa.service';
 import { Rutina, RutinasService } from '../../../../core/services/rutinas.service';
 import { RelojContador } from '../../../../shared/components/reloj-contador/reloj-contador';
 
@@ -27,7 +31,11 @@ import { RelojContador } from '../../../../shared/components/reloj-contador/relo
 export class Inicio {
   private readonly rutinasService = inject(RutinasService);
   private readonly pausasService = inject(PausasUsuarioService);
+  private readonly recomendacionService = inject(RecomendacionPausaService);
   private readonly router = inject(Router);
+
+  /** Contexto de Gemini al llegar desde el análisis de sentimiento. */
+  readonly sugerenciaIa = signal<ContextoPausaRecomendada | null>(null);
 
   /** Reloj de la sesión: arranca cuando la rutina termina de cargar. */
   private inicioEn: number | null = null;
@@ -104,6 +112,7 @@ export class Inicio {
   );
 
   constructor() {
+    this.sugerenciaIa.set(this.recomendacionService.tomar());
     void this.cargarRutina();
 
     effect(() => {

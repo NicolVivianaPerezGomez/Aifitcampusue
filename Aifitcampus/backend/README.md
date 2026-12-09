@@ -60,6 +60,15 @@ DB_NAME=bd_aifitcampus
 | GET | `/users` | Consulta todos los usuarios | Sí |
 | GET | `/users/email/:email` | Consulta un usuario por correo electrónico | Sí |
 
+### Análisis de sentimiento (Gemini)
+
+| Método | Ruta | Descripción | Requiere token |
+|---|---|---|---|
+| POST | `/sentiment/analyze` | Analiza emoción + comentario y recomienda una pausa activa | Sí |
+
+Variables de entorno: `GEMINI_API_KEY`, `GEMINI_MODEL` (ver `.env.example`).  
+Documentación completa: [`docs/ANALISIS-SENTIMIENTO-GEMINI.md`](../docs/ANALISIS-SENTIMIENTO-GEMINI.md).
+
 ## Autenticación JWT
 
 Las rutas protegidas requieren enviar el token JWT en el encabezado de la petición.

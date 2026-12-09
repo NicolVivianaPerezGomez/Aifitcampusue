@@ -16,6 +16,28 @@
   padding: 0 1rem;
 }
 
+.sugerencia-ia {
+  padding: 0.85rem 1rem;
+  border-radius: 1rem;
+  background: var(--color-redsupport);
+  color: var(--color-text);
+  font-size: var(--fs-body-sm);
+}
+
+.sugerencia-ia strong {
+  text-transform: lowercase;
+}
+
+.sugerencia-ia span {
+  color: var(--color-muted);
+}
+
+.sugerencia-ia p {
+  margin-top: 0.35rem;
+  color: var(--color-gray-text);
+  line-height: 1.4;
+}
+
 .sesion__barra {
   display: flex;
   align-items: center;

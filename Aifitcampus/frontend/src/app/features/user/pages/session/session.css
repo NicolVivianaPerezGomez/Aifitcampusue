@@ -32,6 +32,7 @@ header button {
   color: var(--color-text);
   font-weight: var(--fw-semibold);
   font-size: var(--fs-nav);
+  cursor: pointer;
 }
 
 .escenario {
@@ -42,10 +43,10 @@ header button {
 }
 
 .tarjeta {
-  width: min(420px, 100%);
+  width: min(440px, 100%);
   background: var(--color-white);
   border-radius: 1.25rem;
-  padding: 1.7rem 1.4rem 1.25rem;
+  padding: 1.7rem 1.4rem 1.35rem;
   text-align: center;
   box-shadow: 0 12px 32px color-mix(in srgb, var(--color-navy) 6%, transparent);
 }
@@ -53,17 +54,19 @@ header button {
 .tarjeta h1 {
   font-size: 1.12rem;
   font-weight: var(--fw-semibold);
+  color: var(--color-text);
 }
 
-.tarjeta p {
-  margin-top: 0.3rem;
+.subtitulo {
+  margin-top: 0.35rem;
   font-size: 0.8rem;
+  line-height: 1.45;
   color: var(--color-muted);
 }
 
-.tarjeta > small {
+.etiqueta {
   display: block;
-  margin: 1.05rem 0 0.8rem;
+  margin: 1.15rem 0 0.85rem;
   font-size: var(--fs-caption);
   color: var(--color-muted);
 }
@@ -72,7 +75,7 @@ header button {
   display: flex;
   justify-content: space-between;
   gap: 0.3rem;
-  margin-bottom: 1.25rem;
+  margin-bottom: 1.15rem;
 }
 
 .animos button {
@@ -85,16 +88,27 @@ header button {
   gap: 0.32rem;
   font-size: var(--fs-eyebrow);
   color: var(--color-muted);
+  cursor: pointer;
+  transition: color 160ms ease;
+}
+
+.animos button:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
 }
 
 .animos span {
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 2.35rem;
+  height: 2.35rem;
   border-radius: 50%;
   display: grid;
   place-items: center;
   background: var(--color-input);
-  font-size: 1.05rem;
+  font-size: 1.1rem;
+  transition:
+    background 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms ease;
 }
 
 .animos button.elegido {
@@ -105,21 +119,141 @@ header button {
 .animos button.elegido span {
   background: var(--color-redsupport);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-secondary) 16%, transparent);
+  transform: scale(1.06);
 }
 
-.comenzar {
+.campo {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.45rem;
+  margin-bottom: 1.1rem;
+  text-align: left;
+}
+
+.campo > span {
+  font-size: var(--fs-caption);
+  color: var(--color-muted);
+}
+
+.campo textarea {
   width: 100%;
-  height: 2.6rem;
+  resize: vertical;
+  min-height: 4.5rem;
+  border: 1px solid var(--color-gray-border);
+  border-radius: 0.85rem;
+  padding: 0.75rem 0.85rem;
+  font: inherit;
+  font-size: var(--fs-body-sm);
+  color: var(--color-text);
+  background: var(--color-white);
+  outline: none;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.campo textarea:focus {
+  border-color: color-mix(in srgb, var(--color-pink-soft) 70%, var(--color-secondary));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-pink-soft) 22%, transparent);
+}
+
+.campo textarea:disabled {
+  background: var(--color-input);
+  color: var(--color-gray-text);
+}
+
+.accion-principal {
+  width: 100%;
+  min-height: 2.7rem;
   border: 0;
   border-radius: 999px;
   background: var(--color-pink-soft);
   color: var(--color-white);
   font-weight: var(--fw-semibold);
+  font-size: var(--fs-body);
+  cursor: pointer;
+  transition: opacity 160ms ease, transform 160ms ease;
 }
 
-.comenzar:disabled {
+.accion-principal:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.accion-principal:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+
+.error {
+  margin-top: 0.85rem;
+  font-size: var(--fs-help);
+  color: var(--color-secondary);
+}
+
+.resultado {
+  margin-top: 1.15rem;
+  text-align: left;
+}
+
+.sentimiento {
+  font-size: var(--fs-body-sm);
+  color: var(--color-text);
+}
+
+.sentimiento strong {
+  text-transform: lowercase;
+}
+
+.fuente {
+  color: var(--color-muted);
+  font-weight: var(--fw-regular, 400);
+}
+
+.resumen {
+  margin-top: 0.35rem;
+  font-size: var(--fs-help);
+  line-height: 1.45;
+  color: var(--color-gray-text);
+}
+
+.recomendacion {
+  margin: 1rem 0 1.05rem;
+  padding: 1rem 1rem 0.95rem;
+  border-radius: 1rem;
+  background: var(--color-redsupport);
+}
+
+.recomendacion h2 {
+  font-size: 1.05rem;
+  font-weight: var(--fw-semibold);
+  color: var(--color-text);
+  text-transform: lowercase;
+}
+
+.recomendacion .categoria {
+  margin-top: 0.15rem;
+  font-size: var(--fs-caption);
+  color: var(--color-muted);
+}
+
+.recomendacion .mensaje {
+  margin-top: 0.55rem;
+  font-size: var(--fs-body-sm);
+  line-height: 1.45;
+  color: var(--color-gray-text);
+}
+
+.enlace-secundario {
+  display: block;
+  width: 100%;
+  margin-top: 0.85rem;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-semibold);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  cursor: pointer;
 }
 
 @media (max-width: 720px) {

@@ -6,29 +6,86 @@
     </header>
 
     <div class="escenario">
-      <article class="tarjeta">
+      <article class="tarjeta" aria-live="polite">
         <h1>¿Cómo te sientes ahora?</h1>
-        <p>Tu respuesta ayuda a medir el impacto de las pausas activas.</p>
-        <small>Estado de ánimo antes de la pausa</small>
+        <p class="subtitulo">Analizamos tu estado y te sugerimos la pausa más adecuada.</p>
+
+        <small class="etiqueta">Estado de ánimo antes de la pausa</small>
 
         <div class="animos" role="listbox" aria-label="Estado de ánimo">
           @for (opcion of opciones; track opcion.valor) {
             <button
               type="button"
               role="option"
-              [class.elegido]="sesion().animoInicial?.valor === opcion.valor"
-              [attr.aria-selected]="sesion().animoInicial?.valor === opcion.valor"
+              [class.elegido]="animoSeleccionado()?.valor === opcion.valor"
+              [attr.aria-selected]="animoSeleccionado()?.valor === opcion.valor"
+              [disabled]="analizando()"
               (click)="seleccionar(opcion)"
             >
-              <span>{{ opcion.emoji }}</span>
+              <span aria-hidden="true">{{ opcion.emoji }}</span>
               {{ opcion.etiqueta }}
             </button>
           }
         </div>
 
-        <button type="button" class="comenzar" [disabled]="!sesion().tieneAnimo()" (click)="comenzar()">
-          Comenzar ejercicio
-        </button>
+        <label class="campo" for="comentario-animo">
+          <span>Cuéntanos un poco (opcional)</span>
+          <textarea
+            id="comentario-animo"
+            rows="3"
+            maxlength="500"
+            placeholder="Ej. me siento bien pero con algo de tensión en el cuello"
+            [value]="sesion().comentario"
+            [disabled]="analizando() || !!analisis()"
+            (input)="onComentario($event)"
+          ></textarea>
+        </label>
+
+        @if (!analisis()) {
+          <button
+            type="button"
+            class="accion-principal"
+            [disabled]="!animoSeleccionado() || analizando()"
+            (click)="analizar()"
+          >
+            @if (analizando()) {
+              Analizando con el asistente…
+            } @else {
+              Analizar y sugerir pausa
+            }
+          </button>
+        }
+
+        @if (error()) {
+          <p class="error" role="alert">{{ error() }}</p>
+        }
+
+        @if (analisis(); as resultado) {
+          <div class="resultado">
+            <p class="sentimiento">
+              Sentimiento:
+              <strong>{{ resultado.sentimiento }}</strong>
+              <span class="fuente">({{ resultado.fuente }})</span>
+            </p>
+            <p class="resumen">{{ resultado.resumen }}</p>
+
+            @if (recomendacion(); as pausa) {
+              <div class="recomendacion">
+                <h2>{{ pausa.nombre }}</h2>
+                <p class="categoria">{{ pausa.categoria }}</p>
+                <p class="mensaje">{{ pausa.mensaje }}</p>
+              </div>
+
+              <button type="button" class="accion-principal" (click)="empezarPausa()">
+                Empezar esta pausa
+              </button>
+
+              <button type="button" class="enlace-secundario" (click)="volverAAnalizar()">
+                Volver a analizar
+              </button>
+            }
+          </div>
+        }
       </article>
     </div>
   </div>

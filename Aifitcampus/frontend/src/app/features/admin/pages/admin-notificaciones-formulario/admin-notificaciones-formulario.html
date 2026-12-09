@@ -1,6 +1,6 @@
 <!-- formulario para crear o editar una notificación. -->
 
-<section class="fondo-modal" (click)="$event.target === $event.currentTarget && cerrarFormulario()">
+<section class="fondo-modal">
 
   <section
     class="modal"
@@ -357,10 +357,6 @@
       <!-- BOTONES -->
       <!-- ================================= -->
 
-      @if (errorGuardado) {
-        <p class="error-guardado" role="alert">{{ errorGuardado }}</p>
-      }
-
       <footer class="acciones-modal">
 
         <button
@@ -375,13 +371,9 @@
         <button
           type="submit"
           class="boton-principal"
-          [disabled]="guardando"
-          (click)="guardar()"
         >
 
-          @if (guardando) {
-            Guardando…
-          } @else if (idNotificacion) {
+          @if (idNotificacion) {
 
             Actualizar notificación
 

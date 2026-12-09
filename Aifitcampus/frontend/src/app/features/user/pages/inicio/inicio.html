@@ -1,4 +1,12 @@
 <section class="sesion" [class.sesion--vacia]="!hayRutina()">
+  @if (sugerenciaIa(); as sugerencia) {
+    <aside class="sugerencia-ia" aria-label="Pausa sugerida por el asistente">
+      <strong>{{ sugerencia.analisis.recomendacion.nombre }}</strong>
+      <span>· {{ sugerencia.analisis.recomendacion.categoria }}</span>
+      <p>{{ sugerencia.analisis.recomendacion.mensaje }}</p>
+    </aside>
+  }
+
   <!-- Barra superior -->
   <header class="sesion__barra">
     <div class="sesion__estado">

@@ -1,11 +1,14 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { EstadoAnimo } from '../../../../core/interfaces/animo';
+import { OPCIONES_ANIMO, EstadoAnimo } from '../../../../core/interfaces/animo';
 import { SesionPausa } from '../../../../core/models/sesion-pausa';
+import { RecomendacionPausaService } from '../../../../core/services/recomendacion-pausa.service';
+import { SentimientoService } from '../../../../core/services/sentimiento.service';
 import { LogoUniempresarial } from '../../../../shared/components/logo-uniempresarial/logo-uniempresarial';
 
 /**
- * Paso 1 de la sesión: el colaborador reporta cómo se siente antes del ejercicio.
+ * Paso 1 de la sesión: el colaborador reporta cómo se siente.
+ * Gemini (vía backend) analiza emoción + comentario y recomienda la pausa.
  */
 @Component({
   imports: [LogoUniempresarial],
@@ -15,40 +18,76 @@ import { LogoUniempresarial } from '../../../../shared/components/logo-uniempres
 })
 export class Session {
   private readonly router = inject(Router);
+  private readonly sentimientoService = inject(SentimientoService);
+  private readonly recomendacionService = inject(RecomendacionPausaService);
 
-  /** Opciones de ánimo que se muestran como emojis interactivos. */
-  readonly opciones: EstadoAnimo[] = [
-    { valor: 5, etiqueta: 'Excelente', emoji: '😄' },
-    { valor: 4, etiqueta: 'Bien', emoji: '🙂' },
-    { valor: 3, etiqueta: 'Normal', emoji: '😐' },
-    { valor: 2, etiqueta: 'Cansado', emoji: '😞' },
-    { valor: 1, etiqueta: 'Estresado', emoji: '😫' },
-  ];
-
+  readonly opciones = OPCIONES_ANIMO;
   readonly sesion = signal(new SesionPausa());
+  readonly analizando = signal(false);
+  readonly error = signal<string | null>(null);
 
-  /**
-   * Marca el estado de ánimo elegido por el usuario.
-   */
+  readonly animoSeleccionado = computed(() => this.sesion().animoInicial);
+  readonly analisis = computed(() => this.sesion().analisis);
+  readonly recomendacion = computed(() => this.sesion().analisis?.recomendacion ?? null);
+
   seleccionar(animo: EstadoAnimo): void {
-    this.sesion.set(new SesionPausa(animo));
+    this.error.set(null);
+    this.sesion.update((s) => s.conAnimo(animo));
+  }
+
+  onComentario(event: Event): void {
+    const value = (event.target as HTMLTextAreaElement).value;
+    this.error.set(null);
+    this.sesion.update((s) => s.conComentario(value));
   }
 
   /**
-   * Continúa al ejercicio solo si ya hay un ánimo seleccionado.
+   * Envía emoción + comentario al backend (Gemini) y muestra la recomendación.
    */
-  comenzar(): void {
-    if (!this.sesion().tieneAnimo()) {
-      return;
+  async analizar(): Promise<void> {
+    const actual = this.sesion();
+    if (!actual.animoInicial || this.analizando()) return;
+
+    this.analizando.set(true);
+    this.error.set(null);
+
+    try {
+      const analisis = await this.sentimientoService.analizar({
+        emocion: actual.animoInicial.etiqueta,
+        emocionValor: actual.animoInicial.valor,
+        comentario: actual.comentario.trim() || undefined,
+      });
+      this.sesion.update((s) => s.conAnalisis(analisis));
+    } catch {
+      this.error.set('No pudimos analizar tu estado. Intenta de nuevo en unos segundos.');
+    } finally {
+      this.analizando.set(false);
     }
-
-    void this.router.navigateByUrl('/user/inicio');
   }
 
-  /**
-   * Abandona la pausa y regresa al inicio del colaborador.
-   */
+  /** Guarda el contexto y redirige a la pausa activa recomendada. */
+  empezarPausa(): void {
+    const actual = this.sesion();
+    if (!actual.animoInicial || !actual.analisis) return;
+
+    this.recomendacionService.guardar(
+      actual.animoInicial,
+      actual.comentario.trim(),
+      actual.analisis,
+    );
+
+    const ruta = actual.analisis.recomendacion.ruta || '/user/inicio';
+    void this.router.navigateByUrl(ruta);
+  }
+
+  /** Limpia el resultado y permite un nuevo análisis. */
+  volverAAnalizar(): void {
+    this.error.set(null);
+    this.sesion.update((s) => s.sinAnalisis());
+  }
+
   salir(): void {
+    this.recomendacionService.limpiar();
     void this.router.navigateByUrl('/user/inicio');
   }
 }

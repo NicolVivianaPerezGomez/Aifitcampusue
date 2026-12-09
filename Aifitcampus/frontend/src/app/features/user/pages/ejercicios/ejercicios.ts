@@ -38,6 +38,6 @@ export class Ejercicios implements OnInit {
   }
 
   iniciar(): void {
-    void this.router.navigateByUrl('/sesion');
+    void this.router.navigateByUrl('/user/sesion');
   }
 }

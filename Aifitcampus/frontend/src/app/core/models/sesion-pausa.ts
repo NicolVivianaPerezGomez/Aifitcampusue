@@ -1,19 +1,39 @@
+import { AnalisisSentimiento } from '../interfaces/analisis-sentimiento';
 import { EstadoAnimo } from '../interfaces/animo';
 
 /**
  * Modelo de una sesión de pausa activa en curso.
- * Encapsula el ánimo reportado y el instante de inicio.
+ * Encapsula ánimo, comentario opcional y el análisis de sentimiento.
  */
 export class SesionPausa {
   constructor(
     public animoInicial: EstadoAnimo | null = null,
-    public fechaInicio: Date = new Date()
+    public comentario: string = '',
+    public analisis: AnalisisSentimiento | null = null,
+    public fechaInicio: Date = new Date(),
   ) {}
 
-  /**
-   * Indica si el usuario ya eligió cómo se siente.
-   */
   tieneAnimo(): boolean {
     return this.animoInicial !== null;
+  }
+
+  tieneAnalisis(): boolean {
+    return this.analisis !== null;
+  }
+
+  conAnimo(animo: EstadoAnimo): SesionPausa {
+    return new SesionPausa(animo, this.comentario, null, this.fechaInicio);
+  }
+
+  conComentario(comentario: string): SesionPausa {
+    return new SesionPausa(this.animoInicial, comentario, null, this.fechaInicio);
+  }
+
+  conAnalisis(analisis: AnalisisSentimiento): SesionPausa {
+    return new SesionPausa(this.animoInicial, this.comentario, analisis, this.fechaInicio);
+  }
+
+  sinAnalisis(): SesionPausa {
+    return new SesionPausa(this.animoInicial, this.comentario, null, this.fechaInicio);
   }
 }
