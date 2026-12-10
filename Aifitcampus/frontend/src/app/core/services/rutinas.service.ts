@@ -14,18 +14,6 @@ export interface TipoRutina {
   isActive: boolean;
 }
 
-/** Ejercicio activo del catálogo (GET /api/exercises). */
-interface EjercicioCatalogoApi {
-  id: number;
-  name: string;
-  description: string | null;
-  durationSeconds: number | null;
-  resourceType: string | null;
-  resourceUrl: string | null;
-  isActive: boolean;
-  category: { id: number; name: string } | null;
-}
-
 /** Ejercicio dentro de una rutina */
 export interface EjercicioDeRutina {
   exerciseId: number;
@@ -54,6 +42,8 @@ export interface Rutina {
   routineTypeId: number | null;
   routineType: TipoRutina | null;
   exercises: EjercicioDeRutina[];
+  createdAt?: string | null;
+  updatedAt?: string | null;
 }
 
 /** Datos para crear o editar una rutina */
@@ -93,57 +83,22 @@ export class RutinasService {
     }
   }
 
-  /** Primera rutina activa: la que ejecuta el colaborador desde Inicio. */
+  /**
+   * Rutina vigente para el colaborador: la activa más reciente.
+   * El backend ordena las rutinas por nombre, así que tomar "la primera
+   * activa" mostraría siempre la misma rutina sin importar cuál creó o
+   * editó el administrador al final. Se elige por `updatedAt` (o `createdAt`)
+   * más reciente, con el id mayor como desempate, y se devuelve tal cual
+   * está guardada, sin agregarle ejercicios del catálogo.
+   */
   async obtenerRutinaActiva(): Promise<Rutina | null> {
     const rutinas = await this.listar();
-    const activa = rutinas.find((r) => r.isActive) ?? null;
-    if (!activa) return null;
-    return this.conEjerciciosDelCatalogo(activa);
-  }
-
-  /**
-   * El catálogo de admin es la fuente de los videos. Si un ejercicio activo
-   * con recurso no está en la rutina, igual se muestra al colaborador.
-   */
-  private async conEjerciciosDelCatalogo(rutina: Rutina): Promise<Rutina> {
-    let catalogo: EjercicioCatalogoApi[] = [];
-    try {
-      catalogo = await firstValueFrom(
-        this.http.get<EjercicioCatalogoApi[]>(`${environment.apiUrl}/exercises`),
-      );
-    } catch {
-      return rutina;
-    }
-
-    const presentes = new Set(
-      rutina.exercises
-        .map((item) => item.exerciseId || item.exercise?.id)
-        .filter((id): id is number => typeof id === 'number' && id > 0),
+    const activas = rutinas.filter((r) => r.isActive);
+    if (activas.length === 0) return null;
+    const fecha = (r: Rutina): string => r.updatedAt ?? r.createdAt ?? '';
+    return activas.reduce((mejor, r) =>
+      fecha(r) > fecha(mejor) || (fecha(r) === fecha(mejor) && r.id > mejor.id) ? r : mejor,
     );
-    const maxOrden = rutina.exercises.reduce((max, item) => Math.max(max, item.orderIndex ?? 0), 0);
-    const faltantes: EjercicioDeRutina[] = catalogo
-      .filter((ejercicio) => ejercicio.isActive && ejercicio.resourceUrl && !presentes.has(ejercicio.id))
-      .map((ejercicio, index) => ({
-        exerciseId: ejercicio.id,
-        orderIndex: maxOrden + index + 1,
-        sets: 1,
-        reps: null,
-        restSeconds: null,
-        exercise: {
-          id: ejercicio.id,
-          name: ejercicio.name,
-          description: ejercicio.description,
-          durationSeconds: ejercicio.durationSeconds,
-          resourceType: ejercicio.resourceType,
-          resourceUrl: ejercicio.resourceUrl,
-          category: ejercicio.category
-            ? { id: ejercicio.category.id, name: ejercicio.category.name }
-            : null,
-        },
-      }));
-
-    if (faltantes.length === 0) return rutina;
-    return { ...rutina, exercises: [...rutina.exercises, ...faltantes] };
   }
 
   /**

@@ -1,4 +1,7 @@
-// Editar rutina (también permite reactivarla con isActive: true)
+// Editar rutina (también permite reactivarla con isActive: true).
+// Una rutina inactiva se puede editar sin reactivarla: el formulario del
+// admin guarda campos y ejercicios junto con el estado, y bloquearlo con
+// 409 hacía perder los cambios ("no guarda").
 import { RoutineExerciseInput, RoutinePort } from "../../domain/ports/RoutinePort";
 import { RoutineTypePort } from "../../domain/ports/RoutineTypePort";
 import { ExercisePort } from "../../../exercises/domain/ports/ExercisePort";
@@ -21,11 +24,6 @@ export class UpdateRoutine {
     if (!routine) {
       throw new AppError("Rutina no encontrada", 404);
     }
-    // Una rutina inactiva solo se puede reactivar
-    if (!routine.isActive && dto.isActive !== true) {
-      throw new AppError("No es posible editar una rutina inactiva. Reactívela primero", 409);
-    }
-
     const changes: Partial<Routine> = { updatedAt: new Date() };
     if (dto.name !== undefined) changes.name = dto.name.trim();
     if (dto.description !== undefined) changes.description = dto.description.trim() || null;
