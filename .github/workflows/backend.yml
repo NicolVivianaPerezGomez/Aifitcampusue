@@ -1,3 +1,4 @@
+
 name: CI Backend Docker
 
 on:
@@ -44,7 +45,10 @@ jobs:
     runs-on: [self-hosted, Windows, X64]
 
     steps:
-      - name: Actualizar contenedor backend
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Actualizar contenedor backend y ejecutar migraciones
         shell: powershell -ExecutionPolicy Bypass -File {0}
         env:
           DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
@@ -65,9 +69,43 @@ jobs:
             throw "No se encontró backend/.env."
           }
 
+          $migration = Join-Path $env:GITHUB_WORKSPACE "Aifitcampus\backend\database\migrations\20261210_create_department_notifications.sql"
+
+          if (-not (Test-Path $migration)) {
+            throw "No se encontró el archivo SQL de la migración en el repositorio."
+          }
+
           $env:DOCKER_TOKEN | docker login `
             --username $env:DOCKER_USERNAME `
             --password-stdin
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Error iniciando sesión en Docker Hub."
+          }
+
+          docker compose --env-file backend/.env up -d postgres-db
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Error iniciando PostgreSQL."
+          }
+
+          docker compose --env-file backend/.env exec -T postgres-db sh -c 'until pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"; do sleep 2; done'
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "PostgreSQL no está disponible."
+          }
+
+          docker cp $migration postgres-db:/tmp/20261210_create_department_notifications.sql
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Error copiando el archivo SQL."
+          }
+
+          docker compose --env-file backend/.env exec -T postgres-db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /tmp/20261210_create_department_notifications.sql'
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Error ejecutando la migración SQL."
+          }
 
           docker compose --env-file backend/.env pull backend
 
