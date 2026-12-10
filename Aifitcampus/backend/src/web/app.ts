@@ -1,3 +1,4 @@
+
 import express from "express";
 import cors from "cors";
 import envs from "../shared/config/environment-vars";
@@ -43,6 +44,8 @@ class App {
           "http://127.0.0.1:4200",
           "http://localhost:8080",
           "http://127.0.0.1:8080",
+          "http://localhost:8082",
+          "http://127.0.0.1:8082",
         ].filter(Boolean),
       ),
     );
@@ -61,7 +64,9 @@ class App {
         allowedHeaders: ["Content-Type", "Authorization"],
       })
     );
+
     this.app.use(express.json());
+
     // Videos/imágenes subidos desde el panel de ejercicios
     this.app.use("/uploads", express.static(UPLOADS_DIR));
   }
