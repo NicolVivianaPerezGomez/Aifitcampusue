@@ -1,6 +1,14 @@
 {
   "$schema": "./node_modules/@angular/service-worker/config/schema.json",
   "index": "/index.html",
+  "navigationUrls": [
+    "/**",
+    "!/**/*.*",
+    "!/**/*__*",
+    "!/**/*__*/**",
+    "!/api/**",
+    "!/uploads/**"
+  ],
   "assetGroups": [
     {
       "name": "app-shell",
@@ -18,7 +26,10 @@
       "installMode": "lazy",
       "updateMode": "lazy",
       "resources": {
-        "files": ["/*.css", "/*.js"]
+        "files": [
+          "/*.css",
+          "/*.js"
+        ]
       }
     },
     {
