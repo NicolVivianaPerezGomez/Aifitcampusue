@@ -53,6 +53,19 @@
     }
 
     <div class="exit-btn-container" [class.collapsed]="collapsed()">
+      @if (pwaInstall.sePuedeMostrarOpcion()) {
+        <button
+          class="exit-btn install-btn"
+          type="button"
+          [title]="collapsed() ? 'Instalar app' : ''"
+          (click)="pwaInstall.instalar()"
+        >
+          <mat-icon>install_mobile</mat-icon>
+          @if (!collapsed()) {
+            <span>Instalar app</span>
+          }
+        </button>
+      }
       <button
         class="exit-btn"
         type="button"

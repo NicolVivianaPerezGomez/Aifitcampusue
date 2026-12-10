@@ -357,6 +357,10 @@
       <!-- BOTONES -->
       <!-- ================================= -->
 
+      @if (errorGuardado) {
+        <p class="error-guardado" role="alert">{{ errorGuardado }}</p>
+      }
+
       <footer class="acciones-modal">
 
         <button
@@ -371,9 +375,13 @@
         <button
           type="submit"
           class="boton-principal"
+          [disabled]="guardando"
+          (click)="guardar()"
         >
 
-          @if (idNotificacion) {
+          @if (guardando) {
+            Guardando…
+          } @else if (idNotificacion) {
 
             Actualizar notificación
 

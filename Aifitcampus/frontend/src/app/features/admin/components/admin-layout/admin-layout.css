@@ -20,3 +20,10 @@ main {
   box-sizing: border-box;
   min-height: 100vh;
 }
+
+/* El menú admin ocupa la altura de la ventana y no genera su propio scroll en escritorio. */
+@media (min-width: 769px) {
+  mat-sidenav.admin-sidenav {
+    overflow: hidden;
+  }
+}

@@ -51,12 +51,14 @@
   --fab-flotante-tamano: 52px;
   --fab-flotante-icono: 28px;
   align-items: flex-end;
-  bottom: max(1.25em, env(safe-area-inset-bottom, 0px));
+  bottom: max(0.85rem, env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column-reverse;
   gap: 0.65em;
+  left: max(0.75rem, env(safe-area-inset-left, 0px));
+  pointer-events: none;
   position: fixed;
-  right: 1.25em;
+  right: max(0.75rem, env(safe-area-inset-right, 0px));
   width: auto;
   z-index: 1050;
 }
@@ -64,6 +66,7 @@
 .accesibilidad-toggle-panel {
   align-items: center;
   background: var(--color-primary);
+  pointer-events: auto;
   border: 0;
   border-radius: 999px;
   box-shadow: 0 14px 28px color-mix(in srgb, var(--color-navy) 28%, transparent);
@@ -99,14 +102,27 @@
   border: 1px solid var(--color-gray-border);
   border-radius: 0.85rem;
   box-shadow: var(--color-card-shadow);
+  box-sizing: border-box;
   color: var(--color-text);
+  display: flex;
+  flex-direction: column;
+  max-height: calc(
+    var(--a11y-alto-visible, 100dvh) - var(--fab-flotante-tamano) - 1.5rem -
+      env(safe-area-inset-bottom, 0px)
+  );
+  max-width: 100%;
+  min-height: 0;
+  overflow: hidden;
   padding: 0.85em;
-  width: min(28em, calc(100vw - 2em));
+  pointer-events: auto;
+  width: min(26rem, 100%);
 }
 
 .accesibilidad-panel__encabezado {
   align-items: center;
   display: flex;
+  flex-shrink: 0;
+  gap: 0.5em;
   justify-content: space-between;
   margin-bottom: 0.75em;
 }
@@ -116,6 +132,7 @@
   font-size: 1.05em;
   font-weight: 600;
   margin: 0;
+  min-width: 0;
 }
 
 .accesibilidad-cerrar {
@@ -134,8 +151,14 @@
 
 .accesibilidad-grid {
   display: grid;
+  flex: 1 1 auto;
   gap: 0.55em;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 0.1em;
 }
 
 .accesibilidad-card {
@@ -152,6 +175,7 @@
   justify-content: center;
   line-height: 1.2;
   min-height: 4.8em;
+  min-width: 0;
   padding: 0.55em;
   text-align: center;
   transition: border-color 160ms ease, background 160ms ease;
@@ -176,6 +200,8 @@
 
 .accesibilidad-card__texto {
   display: block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .accesibilidad-card[aria-pressed='true'] {
@@ -200,12 +226,14 @@
 
 .accesibilidad-panel__pie {
   display: flex;
+  flex-shrink: 0;
   gap: 0.5em;
   margin-top: 0.75em;
 }
 
 .accesibilidad-panel__estado {
   color: var(--color-muted);
+  flex-shrink: 0;
   font-size: 0.8em !important;
   margin: 0.75em 0 0;
 }
@@ -225,12 +253,19 @@
   border-color: color-mix(in srgb, var(--color-primary) 40%, transparent);
 }
 
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   .accesibilidad-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .accesibilidad-barra {
-    right: 0.85em;
+  .accesibilidad-card {
+    min-height: 4.2em;
+    padding: 0.45em 0.35em;
+  }
+}
+
+@media (max-width: 380px) {
+  .accesibilidad-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

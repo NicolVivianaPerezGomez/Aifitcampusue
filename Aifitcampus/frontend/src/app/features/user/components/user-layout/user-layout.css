@@ -1,0 +1,22 @@
+:host {
+  display: block;
+  height: 100vh;
+  max-height: 100vh;
+  overflow: hidden;
+}
+
+mat-sidenav-container {
+  height: 100vh;
+  max-height: 100vh;
+}
+
+mat-sidenav-content {
+  background: var(--color-background);
+  min-height: 100vh;
+}
+
+@media (min-width: 769px) {
+  mat-sidenav.user-sidenav {
+    overflow: hidden;
+  }
+}

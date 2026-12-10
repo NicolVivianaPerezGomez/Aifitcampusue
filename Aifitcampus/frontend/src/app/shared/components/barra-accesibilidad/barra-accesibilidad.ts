@@ -42,6 +42,23 @@ export class BarraAccesibilidad {
 
   constructor() {
     afterNextRender(() => {
+      const vista = this.document.defaultView;
+      const ajustarAlto = () => {
+        const alto = vista?.visualViewport?.height ?? vista?.innerHeight;
+        if (!alto) return;
+        this.document.documentElement.style.setProperty(
+          '--a11y-alto-visible',
+          `${Math.round(alto)}px`,
+        );
+      };
+      ajustarAlto();
+      vista?.visualViewport?.addEventListener('resize', ajustarAlto);
+      vista?.addEventListener('resize', ajustarAlto);
+      this.destroyRef.onDestroy(() => {
+        vista?.visualViewport?.removeEventListener('resize', ajustarAlto);
+        vista?.removeEventListener('resize', ajustarAlto);
+      });
+
       fromEvent<KeyboardEvent>(this.document, 'keydown')
         .pipe(
           filter(

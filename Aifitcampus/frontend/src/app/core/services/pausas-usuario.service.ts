@@ -4,6 +4,8 @@ import { environment } from '../../../environments/environment';
 import { HttpClient } from '@angular/common/http';
 import { ResumenMisPausas, HistorialPausa } from '../interfaces/mis-pausas';
 import { AuthService } from './auth.service';
+import { ConnectionService } from '../offline/services/connection.service';
+import { OfflineStorageService } from '../offline/services/offline-storage.service';
 
 /** Rutina log tal como la devuelve el backend (GET /api/routines/history/me) */
 interface RoutineLogApi {
@@ -25,9 +27,14 @@ interface RoutineLogApi {
 export class PausasUsuarioService {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
+  private readonly connection = inject(ConnectionService);
+  private readonly offlineStorage = inject(OfflineStorageService);
   private readonly url = `${environment.apiUrl}/routines/history/me`;
+  private readonly cacheKey = 'user:mis-pausas';
 
   readonly cargando = signal(false);
+  /** Fecha ISO de la última sincronización exitosa (consulta offline nivel 2). */
+  readonly ultimaActualizacion = signal<string | null>(null);
   private readonly resumenSubject = new BehaviorSubject<ResumenMisPausas | null>(null);
   readonly resumen$ = this.resumenSubject.asObservable();
 
@@ -36,9 +43,18 @@ export class PausasUsuarioService {
     try {
       const logs = await firstValueFrom(this.http.get<RoutineLogApi[]>(this.url));
       const resumen = this.calcularResumen(logs);
+      const updatedAt = new Date().toISOString();
+      await this.offlineStorage.guardarCache(this.cacheKey, resumen);
+      this.ultimaActualizacion.set(updatedAt);
       this.resumenSubject.next(resumen);
       return resumen;
     } catch {
+      const cached = await this.offlineStorage.leerCache<ResumenMisPausas>(this.cacheKey);
+      if (cached && (!this.connection.enLinea() || cached.data)) {
+        this.ultimaActualizacion.set(cached.updatedAt);
+        this.resumenSubject.next(cached.data);
+        return cached.data;
+      }
       const vacio = this.resumenVacio();
       this.resumenSubject.next(vacio);
       return vacio;

@@ -128,28 +128,40 @@ img {
 }
 
 .navbar-container {
-  padding: clamp(8px, 1.5vh, 16px) clamp(16px, 3vw, 24px)  clamp(20px, 3.5vh, 35px); /* Arriba | Lados | Abajo */
+  padding: clamp(6px, 1vh, 12px) clamp(12px, 2.5vw, 20px) clamp(10px, 1.5vh, 16px);
   display: flex;
   flex-direction: column;
-  gap: clamp(0.75rem, 1.5vw, 1.25rem);
+  gap: clamp(0.45rem, 1vh, 0.85rem);
   width: 100%;
+  height: 100%;
+  max-height: 100%;
   box-sizing: border-box;
-  min-height: 100%;
+  min-height: 0;
   justify-content: space-between;
+  overflow: hidden;
 }
 
 /* Lado superior del navbar*/
 .up-side {
   display: flex;
   flex-direction: column;
-  gap: 25px;
+  gap: clamp(0.55rem, 1.2vh, 1rem);
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+
+.up-side .logo-container,
+.up-side .close-btn-container {
+  flex-shrink: 0;
 }
 
 /* Lado inferior (tiene la info del usuario y cerras sesión) */
 .down-side {
   display: flex;
   flex-direction: column;
-  gap: 1.6rem;
+  gap: clamp(0.55rem, 1vh, 0.9rem);
+  flex-shrink: 0;
 }
 
 /*ajuste de tamaño del padding cuando se colpasa*/
@@ -225,8 +237,8 @@ img {
 
 /* Tamaño normal de la imagen con el menú abierto */
 .logo-container img {
-  padding-top: 12px;
-  width: clamp(5rem, 9vw, 8rem);
+  padding-top: clamp(4px, 0.8vh, 10px);
+  width: clamp(4.25rem, 7.5vw, 6.5rem);
   height: auto;
   transition: width 0.3s ease; /* Para que la transición al colapsar sea suave */
 }
@@ -419,7 +431,22 @@ img {
 .exit-btn-container {
   width: 100%;
   display: flex;
+  flex-direction: column;
+  align-items: stretch;
   justify-content: center;
+  gap: 0.45rem;
+}
+
+.exit-btn.install-btn {
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+  background-color: var(--color-bluesupport);
+  box-shadow: 0 8px 25px -5px color-mix(in srgb, var(--color-primary) 22%, transparent);
+}
+
+.exit-btn.install-btn:hover {
+  background-color: var(--color-primary);
+  color: var(--color-white);
 }
 
 .exit-btn {
@@ -608,4 +635,19 @@ img {
   height: 100%;
   justify-content: space-around;
   overflow: auto;
+}
+
+/* En portátil y escritorio el menú cabe en 100vh, sin scroll propio. */
+@media (min-width: 769px) {
+  .admin-sidenav .mat-drawer-inner-container,
+  .user-sidenav .mat-drawer-inner-container {
+    overflow: hidden;
+  }
+
+  .user-sidenav .items-container,
+  .admin-sidenav .items-container {
+    overflow: auto;
+    min-height: 0;
+    flex: 1 1 auto;
+  }
 }

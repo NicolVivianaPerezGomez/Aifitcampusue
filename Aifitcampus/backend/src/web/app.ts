@@ -29,9 +29,33 @@ class App {
   }
 
   private middlewares(): void {
+    const extraOrigins = (envs.FRONTEND_URLS ?? "")
+      .split(",")
+      .map((v: string) => v.trim())
+      .filter(Boolean);
+
+    const allowedOrigins = Array.from(
+      new Set(
+        [
+          envs.FRONTEND_URL,
+          ...extraOrigins,
+          "http://localhost:4200",
+          "http://127.0.0.1:4200",
+          "http://localhost:8080",
+          "http://127.0.0.1:8080",
+        ].filter(Boolean),
+      ),
+    );
+
     this.app.use(
       cors({
-        origin: envs.FRONTEND_URL,
+        origin: (origin, callback) => {
+          if (!origin || allowedOrigins.includes(origin)) {
+            callback(null, true);
+            return;
+          }
+          callback(new Error(`CORS bloqueado para origen: ${origin}`));
+        },
         credentials: true,
         methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allowedHeaders: ["Content-Type", "Authorization"],

@@ -1,0 +1,67 @@
+/* Conserva el diseño del menú (styles.css) y solo evita que,
+   en una pantalla ancha, el logo y los iconos crezcan hasta no caber. */
+
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-height: 100%;
+}
+
+.navbar-container {
+  flex: 1 1 auto;
+  height: 100%;
+  max-height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  padding-bottom: 12px;
+}
+
+.up-side {
+  gap: 10px;
+}
+
+.close-menu-button {
+  width: 40px;
+  height: 40px;
+}
+
+.down-side {
+  flex-shrink: 0;
+  gap: 0.7rem;
+}
+
+.logo-container button {
+  padding: 0;
+  border: none;
+  background: transparent;
+  line-height: 0;
+}
+
+.logo-container img:not(.collapsed-logo) {
+  width: clamp(5.25rem, 6.5vw, 6.35rem);
+}
+
+.navbar-item mat-icon {
+  font-size: clamp(1.35rem, 1.4vw, 1.6rem) !important;
+  width: clamp(1.35rem, 1.4vw, 1.6rem) !important;
+  height: clamp(1.35rem, 1.4vw, 1.6rem) !important;
+  line-height: 1 !important;
+}
+
+.nav-list {
+  list-style: none;
+  margin: 0;
+  gap: 0.28rem;
+  padding-block: 0.25rem;
+}
+
+/* El mismo recuadro blanco del hover, fijo en la sección actual. */
+.navbar-item.navbar-item--active,
+.navbar-item.navbar-item--active:hover {
+  background-color: #fff;
+  color: var(--color-secondary);
+  font-weight: 600;
+  box-shadow: 0 clamp(0.1rem, 0.2vw, 0.2rem) clamp(0.3rem, 1vw, 0.5rem)
+    rgba(17, 24, 39, 0.322);
+}

@@ -6,6 +6,11 @@ node_modules/
 .env.*
 !.env.example
 
+# Build
+dist/
+.angular/
+coverage/
+
 # OS / IDE
 .DS_Store
 Thumbs.db

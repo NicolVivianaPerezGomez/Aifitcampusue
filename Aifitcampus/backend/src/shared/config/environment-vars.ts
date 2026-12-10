@@ -18,6 +18,8 @@ export type ReturnEnvironmentVars = {
     AZURE_CLIENT_SECRET: string;
     AZURE_REDIRECT_URI: string;
     FRONTEND_URL: string;
+    /** Orígenes CORS adicionales separados por coma (opcional). */
+    FRONTEND_URLS: string;
 
     /** Google AI Studio — análisis de sentimiento para pausas activas. */
     GEMINI_API_KEY: string;
@@ -45,6 +47,7 @@ function validateEnvVars(vars: NodeJS.ProcessEnv): ValidationEnvironmentVars {
         AZURE_CLIENT_SECRET: joi.string().required(),
         AZURE_REDIRECT_URI: joi.string().required(),
         FRONTEND_URL: joi.string().default("http://localhost:4200"),
+        FRONTEND_URLS: joi.string().allow("").default(""),
         GEMINI_API_KEY: joi.string().allow("").default(""),
         GEMINI_MODEL: joi.string().default("gemini-3.5-flash-lite"),
     }).unknown(true);
@@ -73,6 +76,7 @@ const loadEnvVars = (): ReturnEnvironmentVars => {
         AZURE_CLIENT_SECRET: value.AZURE_CLIENT_SECRET,
         AZURE_REDIRECT_URI: value.AZURE_REDIRECT_URI,
         FRONTEND_URL: value.FRONTEND_URL,
+        FRONTEND_URLS: value.FRONTEND_URLS ?? "",
         GEMINI_API_KEY: value.GEMINI_API_KEY ?? "",
         GEMINI_MODEL: value.GEMINI_MODEL ?? "gemini-3.5-flash-lite",
     }

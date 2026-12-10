@@ -1,0 +1,98 @@
+@if (connection.sinConexion()) {
+  <aside class="pwa-banner pwa-banner--offline" role="status" aria-live="polite">
+    <div class="pwa-banner__content">
+      <strong>Sin conexión</strong>
+      <p>
+        Puedes seguir con la interfaz y datos guardados.
+        @if (sync.pendientes() > 0) {
+          Hay {{ sync.pendientes() }} operación(es) pendiente(s) de sincronizar.
+        }
+      </p>
+    </div>
+  </aside>
+}
+
+@if (!connection.sinConexion() && sync.pendientes() > 0) {
+  <aside class="pwa-banner pwa-banner--sync" role="status" aria-live="polite">
+    <div class="pwa-banner__content">
+      <strong>Sincronización pendiente</strong>
+      <p>{{ sync.pendientes() }} pausa(s) por enviar al servidor.</p>
+    </div>
+    <div class="pwa-banner__actions">
+      <button
+        type="button"
+        class="pwa-banner__btn pwa-banner__btn--primary"
+        [disabled]="sync.sincronizando()"
+        (click)="sync.sincronizar()"
+      >
+        {{ sync.sincronizando() ? 'Sincronizando…' : 'Sincronizar ahora' }}
+      </button>
+    </div>
+  </aside>
+}
+
+@if (update.actualizacionDisponible()) {
+  <aside class="pwa-banner pwa-banner--update" role="status" aria-live="polite">
+    <div class="pwa-banner__content">
+      <strong>Nueva versión disponible</strong>
+      <p>Actualiza Pausas Activas para obtener mejoras y correcciones.</p>
+    </div>
+    <div class="pwa-banner__actions">
+      <button type="button" class="pwa-banner__btn pwa-banner__btn--ghost" (click)="update.posponer()">
+        Más tarde
+      </button>
+      <button
+        type="button"
+        class="pwa-banner__btn pwa-banner__btn--primary"
+        [disabled]="update.actualizando()"
+        (click)="update.aplicarActualizacion()"
+      >
+        {{ update.actualizando() ? 'Actualizando…' : 'Actualizar' }}
+      </button>
+    </div>
+  </aside>
+}
+
+@if (!update.actualizacionDisponible() && install.mostrarGuia()) {
+  <aside class="pwa-banner pwa-banner--guide" role="dialog" aria-label="Cómo instalar la aplicación">
+    <div class="pwa-banner__content">
+      <strong>Cómo instalar Pausas Activas</strong>
+      <p>{{ install.instrucciones() }}</p>
+    </div>
+    <div class="pwa-banner__actions">
+      <button type="button" class="pwa-banner__btn pwa-banner__btn--ghost" (click)="install.ocultarBanner()">
+        No mostrar
+      </button>
+      <button type="button" class="pwa-banner__btn pwa-banner__btn--primary" (click)="install.cerrarGuia()">
+        Entendido
+      </button>
+    </div>
+  </aside>
+}
+
+@if (
+  !update.actualizacionDisponible() &&
+  !install.mostrarGuia() &&
+  install.sePuedeMostrarOpcion() &&
+  install.promptNativoDisponible()
+) {
+  <aside class="pwa-banner pwa-banner--install" role="dialog" aria-label="Instalar aplicación">
+    <div class="pwa-banner__content">
+      <strong>Instalar Pausas Activas</strong>
+      <p>Accede más rápido desde tu escritorio o dispositivo móvil.</p>
+    </div>
+    <div class="pwa-banner__actions">
+      <button type="button" class="pwa-banner__btn pwa-banner__btn--ghost" (click)="install.ocultarBanner()">
+        Ahora no
+      </button>
+      <button
+        type="button"
+        class="pwa-banner__btn pwa-banner__btn--primary"
+        [disabled]="install.instalando()"
+        (click)="install.instalar()"
+      >
+        {{ install.instalando() ? 'Instalando…' : 'Instalar' }}
+      </button>
+    </div>
+  </aside>
+}

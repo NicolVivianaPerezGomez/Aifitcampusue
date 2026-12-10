@@ -154,8 +154,11 @@ export class NotificacionesService {
   }
 }
 
-  /** Crea una notificación (admin). */
-  async crear(input: NotificacionInput, userIds: number[] = []): Promise<NotificacionApi | null> {
+  /**
+   * Crea una notificación (admin).
+   * Sin departamentos queda como aviso general; con departamentos, solo para esos.
+   */
+  async crear(input: NotificacionInput, departments: string[] = []): Promise<NotificacionApi | null> {
 
   const cuerpo = {
     name: input.name,
@@ -166,7 +169,9 @@ export class NotificacionesService {
     reminderMinutes: input.reminderMinutes,
     isActive: input.isActive,
     days: input.days,
-    userIds: userIds,
+    notificationScope: departments.length > 0 ? 'DEPARTMENT' : 'GENERAL',
+    departments,
+    userIds: [],
   };
 
   console.log(

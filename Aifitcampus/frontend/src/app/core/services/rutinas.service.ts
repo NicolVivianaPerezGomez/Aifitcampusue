@@ -2,6 +2,9 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { ConnectionService } from '../offline/services/connection.service';
+import { OfflineStorageService } from '../offline/services/offline-storage.service';
+import { SyncService } from '../offline/services/sync.service';
 
 /** Tipo de rutina (GET /api/routine-types) */
 export interface TipoRutina {
@@ -69,11 +72,25 @@ export interface RutinaInput {
 @Injectable({ providedIn: 'root' })
 export class RutinasService {
   private readonly http = inject(HttpClient);
+  private readonly connection = inject(ConnectionService);
+  private readonly offlineStorage = inject(OfflineStorageService);
+  private readonly sync = inject(SyncService);
   private readonly url = `${environment.apiUrl}/routines`;
   private readonly urlTipos = `${environment.apiUrl}/routine-types`;
+  private readonly cacheKeyRutinas = 'catalog:routines';
 
-  listar(): Promise<Rutina[]> {
-    return firstValueFrom(this.http.get<Rutina[]>(this.url));
+  async listar(): Promise<Rutina[]> {
+    try {
+      const rutinas = await firstValueFrom(this.http.get<Rutina[]>(this.url));
+      await this.offlineStorage.guardarCache(this.cacheKeyRutinas, rutinas);
+      return rutinas;
+    } catch (error) {
+      if (!this.connection.enLinea()) {
+        const cached = await this.offlineStorage.leerCache<Rutina[]>(this.cacheKeyRutinas);
+        if (cached) return cached.data;
+      }
+      throw error;
+    }
   }
 
   /** Primera rutina activa: la que ejecuta el colaborador desde Inicio. */
@@ -140,9 +157,40 @@ export class RutinasService {
     durationSeconds: number,
     resultado?: { completed?: boolean; completionPercentage?: number },
   ): Promise<void> {
-    await firstValueFrom(
-      this.http.post(`${this.url}/${id}/execute`, { durationSeconds, ...resultado }),
-    );
+    const payload = { durationSeconds, ...resultado };
+
+    if (!this.connection.enLinea()) {
+      const opId =
+        typeof crypto !== 'undefined' && 'randomUUID' in crypto
+          ? crypto.randomUUID()
+          : `offline-${Date.now()}-${id}`;
+      await this.offlineStorage.encolar({
+        id: opId,
+        type: 'ROUTINE_EXECUTE',
+        payload: { routineId: id, ...payload },
+        createdAt: new Date().toISOString(),
+        attempts: 0,
+      });
+      await this.sync.refrescarContador();
+      return;
+    }
+
+    try {
+      await firstValueFrom(this.http.post(`${this.url}/${id}/execute`, payload));
+    } catch {
+      const opId =
+        typeof crypto !== 'undefined' && 'randomUUID' in crypto
+          ? crypto.randomUUID()
+          : `retry-${Date.now()}-${id}`;
+      await this.offlineStorage.encolar({
+        id: opId,
+        type: 'ROUTINE_EXECUTE',
+        payload: { routineId: id, ...payload },
+        createdAt: new Date().toISOString(),
+        attempts: 0,
+      });
+      await this.sync.refrescarContador();
+    }
   }
 
   obtener(id: number): Promise<Rutina> {

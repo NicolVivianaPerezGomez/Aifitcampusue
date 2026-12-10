@@ -36,6 +36,8 @@ const logExecutionSchema = Joi.object({
   durationSeconds: Joi.number().integer().min(0).required(),
   completed: Joi.boolean().optional(),
   completionPercentage: Joi.number().integer().min(0).max(100).optional(),
+  // Idempotencia cliente (cola offline PWA); se acepta y se ignora si no hay columna dedicada.
+  clientRequestId: Joi.string().trim().max(64).optional(),
 });
 
 const createRoutineTypeSchema = Joi.object({

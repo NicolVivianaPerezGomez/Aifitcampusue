@@ -4,6 +4,7 @@ import { MatListModule } from '@angular/material/list';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { MenuItem } from '../../../../core/interfaces/menu-item';
 import { AuthService } from '../../../../core/services/auth.service';
+import { PwaInstallService } from '../../../../core/services/pwa-install.service';
 import { UserInfo } from '../../../../shared/components/user-info/user-info';
 
 @Component({
@@ -15,6 +16,7 @@ import { UserInfo } from '../../../../shared/components/user-info/user-info';
 export class UserSidebar {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  protected readonly pwaInstall = inject(PwaInstallService);
 
   /**
    * Un ítem por sección.

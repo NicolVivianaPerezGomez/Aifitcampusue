@@ -7,6 +7,7 @@
 .fondo-modal {
   align-items: center;
   background: var(--color-background);
+  box-sizing: border-box;
   display: flex;
   justify-content: center;
   min-height: calc(100dvh - 2rem);
@@ -25,6 +26,14 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   width: 100%;
+}
+.error-guardado {
+  background: var(--color-redsupport);
+  border: 1px solid color-mix(in srgb, var(--color-secondary) 35%, transparent);
+  border-radius: 10px;
+  color: var(--color-secondary);
+  margin: 0 2rem 1rem;
+  padding: 0.8rem 1rem;
 }
 /* Sección: enlace volver. */
 .volver {
@@ -391,6 +400,10 @@ textarea {
   .acciones-modal {
     padding-left: 1rem;
     padding-right: 1rem;
+  }
+  .error-guardado {
+    margin-left: 1rem;
+    margin-right: 1rem;
   }
   .campos {
     grid-template-columns: 1fr;
