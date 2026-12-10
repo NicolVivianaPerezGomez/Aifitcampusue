@@ -1,4 +1,3 @@
-
 name: CI Backend Docker
 
 on:
@@ -6,8 +5,8 @@ on:
     branches:
       - main
     paths:
-      - "backend/**"
-      - "docker-compose.yaml"
+      - "Aifitcampus/backend/**"
+      - "Aifitcampus/docker-compose.yaml"
       - ".github/workflows/backend.yml"
 
   workflow_dispatch:
@@ -32,9 +31,9 @@ jobs:
       - name: Construir imagen Docker backend
         run: |
           docker build \
-            -f backend/Dockerfile \
+            -f Aifitcampus/backend/Dockerfile \
             -t ${{ secrets.DOCKER_USERNAME }}/backend:latest \
-            ./backend
+            Aifitcampus/backend
 
       - name: Publicar imagen Docker backend
         run: |
@@ -65,8 +64,6 @@ jobs:
           if (-not (Test-Path "backend/.env")) {
             throw "No se encontró backend/.env."
           }
-
-          $env:DOCKER_USERNAME | Out-Null
 
           $env:DOCKER_TOKEN | docker login `
             --username $env:DOCKER_USERNAME `
