@@ -1,4 +1,5 @@
 
+
 name: CI Backend Docker
 
 on:
@@ -51,8 +52,6 @@ jobs:
       - name: Actualizar contenedor backend y ejecutar migraciones
         shell: powershell -ExecutionPolicy Bypass -File {0}
         env:
-          DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
-          DOCKER_TOKEN: ${{ secrets.DOCKER_TOKEN }}
           COMPOSE_DIR: ${{ vars.COMPOSE_DIR }}
         run: |
           if (-not $env:COMPOSE_DIR) {
@@ -73,14 +72,6 @@ jobs:
 
           if (-not (Test-Path $migration)) {
             throw "No se encontró el archivo SQL de la migración en el repositorio."
-          }
-
-          $env:DOCKER_TOKEN | docker login `
-            --username $env:DOCKER_USERNAME `
-            --password-stdin
-
-          if ($LASTEXITCODE -ne 0) {
-            throw "Error iniciando sesión en Docker Hub."
           }
 
           docker compose --env-file backend/.env up -d postgres-db
