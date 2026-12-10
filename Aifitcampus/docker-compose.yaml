@@ -1,0 +1,94 @@
+services:
+  # SERVICIO BD
+  postgres-db:
+    image: postgres:16-alpine
+    container_name: postgres-db
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    networks:
+      - red-data
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # Se ejecutan solo la primera vez (cuando postgres_data está vacío)
+      - ./backend/bd/bd_aifitcampus.sql:/sql/bd_aifitcampus.sql:ro
+    configs:
+      - source: init-db
+        target: /docker-entrypoint-initdb.d/01-init-db.sh
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  # SERVICIO BACKEND
+  backend:
+    image: ${DOCKER_USERNAME:-artemiisplay}/backend:${BACKEND_TAG:-latest}
+    build:
+      context: ./backend
+    container_name: backend-node
+    depends_on:
+      postgres-db:
+        condition: service_healthy
+    restart: unless-stopped
+    environment:
+      PORT: 4000
+      DB_HOST: postgres-db
+      DB_PORT: 5432
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-8h}
+      ALLOWED_EMAIL_DOMAIN: ${ALLOWED_EMAIL_DOMAIN:-}
+      AZURE_TENANT_ID: ${AZURE_TENANT_ID}
+      AZURE_CLIENT_ID: ${AZURE_CLIENT_ID}
+      AZURE_CLIENT_SECRET: ${AZURE_CLIENT_SECRET}
+      AZURE_REDIRECT_URI: ${AZURE_REDIRECT_URI}
+      FRONTEND_URL: ${FRONTEND_URL}
+    volumes:
+      - uploads:/app/uploads
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('net').connect(4000,'127.0.0.1').on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+    networks:
+      - red-app
+      - red-data
+
+  # SERVICIO FRONTEND (nginx: Angular + proxy /api y /uploads al backend)
+  frontend:
+    image: ${DOCKER_USERNAME:-artemiisplay}/frontend:${FRONTEND_TAG:-latest}
+    container_name: frontend-angular
+    ports:
+      - "${HTTP_PORT:-8082}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - red-app
+    restart: unless-stopped
+
+networks:
+  red-app:
+    driver: bridge
+  red-data:
+    driver: bridge
+    internal: true
+
+volumes:
+  postgres_data:
+  uploads:
+
+# Script de carga del dump (va dentro del compose para no necesitar otro archivo).
+# El dump trae "SET transaction_timeout" (solo existe en PG17+); se quita al cargarlo en PG16.
+configs:
+  init-db:
+    content: |
+      #!/bin/bash
+      set -e
+      sed '/^SET transaction_timeout/d' /sql/bd_aifitcampus.sql | psql -v ON_ERROR_STOP=1 --username "$$POSTGRES_USER" --dbname "$$POSTGRES_DB"

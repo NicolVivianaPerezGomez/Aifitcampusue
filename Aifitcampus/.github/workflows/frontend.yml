@@ -1,0 +1,146 @@
+
+name: CI Frontend Docker
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "frontend/**"
+      - "docker-compose.yaml"
+      - ".github/workflows/frontend.yml"
+
+  workflow_dispatch:
+
+concurrency:
+  group: uefit-production-frontend
+  cancel-in-progress: false
+
+jobs:
+  build-frontend:
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Configure API URL
+        run: |
+          mkdir -p src/environments
+
+          printf "export const environment = {\n  apiUrl: '/api',\n};\n" > src/environments/environment.ts
+
+      - name: Build Angular
+        run: npx ng build --configuration production
+
+      - name: Prepare Docker files
+        run: |
+          if [ ! -d "dist/Pausas-activas-frontend/browser" ]; then
+            echo "Angular build output was not found."
+            find dist -maxdepth 4 -type f | head -50
+            exit 1
+          fi
+
+          if [ ! -f "Dockerfile" ] || [ ! -f "nginx.conf" ]; then
+            echo "Dockerfile or nginx.conf is missing."
+            exit 1
+          fi
+
+          mkdir -p deploy
+
+          cp -r dist/Pausas-activas-frontend/browser/. deploy/
+          cp nginx.conf deploy/nginx.conf
+          cp Dockerfile deploy/Dockerfile
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_TOKEN }}
+
+      - name: Build frontend image
+        run: |
+          docker build \
+            -t ${{ secrets.DOCKER_USERNAME }}/frontend:latest \
+            ./deploy
+
+      - name: Push frontend image
+        run: |
+          docker push ${{ secrets.DOCKER_USERNAME }}/frontend:latest
+
+  deploy-frontend:
+    needs: build-frontend
+    runs-on: [self-hosted, Windows, X64]
+
+    steps:
+      - name: Deploy frontend on production
+        shell: powershell -ExecutionPolicy Bypass -File {0}
+        env:
+          DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+          DOCKER_TOKEN: ${{ secrets.DOCKER_TOKEN }}
+          COMPOSE_DIR: ${{ vars.COMPOSE_DIR }}
+
+        run: |
+          if (-not $env:COMPOSE_DIR) {
+            throw "Missing GitHub variable COMPOSE_DIR."
+          }
+
+          if (-not $env:DOCKER_USERNAME -or -not $env:DOCKER_TOKEN) {
+            throw "Docker Hub credentials are not configured."
+          }
+
+          Set-Location $env:COMPOSE_DIR
+
+          if (-not (Test-Path "docker-compose.yaml")) {
+            throw "docker-compose.yaml was not found."
+          }
+
+          if (-not (Test-Path "backend/.env")) {
+            throw "backend/.env was not found."
+          }
+
+          $services = docker compose --env-file backend/.env config --services
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Docker Compose configuration is invalid."
+          }
+
+          if ($services -notcontains "frontend") {
+            throw "The frontend service does not exist in Docker Compose."
+          }
+
+          $env:DOCKER_TOKEN | docker login `
+            --username $env:DOCKER_USERNAME `
+            --password-stdin
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Docker Hub login failed."
+          }
+
+          docker compose --env-file backend/.env pull frontend
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Could not download the frontend image."
+          }
+
+          docker compose --env-file backend/.env up -d frontend
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Frontend deployment failed."
+          }
+
+          docker compose ps frontend
